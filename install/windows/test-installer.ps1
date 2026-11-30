@@ -83,7 +83,17 @@ Write-Host "=== Installing ($Mode) into $Root"
 $arguments = @('/S')
 if ($Mode -eq 'user') { $arguments += '/USER' }
 $arguments += "/D=$Root"
-$process = Start-Process -FilePath $Installer -ArgumentList $arguments -Wait -PassThru
+# Not Start-Process -Wait: that also waits for every process the installer
+# leaves running, and Apache is one.
+$process = Start-Process -FilePath $Installer -ArgumentList $arguments -PassThru
+$null = $process.Handle
+if (-not $process.WaitForExit(300000)) {
+  $running = (Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'rexx|rxapi|httpd|cmd|curl|tar|setup|powershell|Au_' } |
+              ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId)  $($_.CommandLine)" }) -join "`n"
+  Check 'the installer ends within five minutes' $false "Processes:`n$running`n`n$(Tail $installLog)"
+  $process.Kill()
+  $process.WaitForExit()
+}
 Write-Host "--- install.rex said:"
 Write-Host (Tail $installLog 200)
 Write-Host "---"
@@ -155,7 +165,8 @@ $uninstaller = "$Root\uninstall-rexxhttp-education.exe"
 if (Test-Path -LiteralPath $uninstaller) {
   # The uninstaller copies itself to the temporary directory, starts the copy
   # and ends at once: what tells that it has finished is the directory going.
-  Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+  $process = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru
+  $null = $process.WaitForExit(120000)
   $gone = WaitFor { -not (Test-Path -LiteralPath $Root) } 120
   Write-Host "--- uninstall.rex said:"
   Write-Host (Tail $uninstallLog 100)
