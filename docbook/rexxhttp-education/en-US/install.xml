@@ -209,15 +209,9 @@ created there with <command>sudo</command>. The extension matters: a Rexx
 program saved in the site under any other name is not run. It is sent as a
 static file or shown by the source viewer.</para>
 
-<para>The examples of the
-<xref linkend="tutorial" xrefstyle="select:title"/> chapter are written for
-another layout, in which a rexxlet is a file named <filename>index</filename>,
-with no extension, in a directory mapped at <filename>/rexxlets</filename>.
-On this site the same rexxlet is a file <filename>index.rxl</filename>, and a
-rexxlet that the chapter keeps in <filename>hello/index</filename> and
-requests at <filename>/rexxlets/hello/</filename> is here
-<filename>hello/index.rxl</filename> in the document root, requested at
-<filename>/hello/</filename>.</para>
+<para>The <xref linkend="tutorial" xrefstyle="select:title"/> chapter uses
+this layout for all its examples: one directory for each rexxlet, with the
+rexxlet in a file named <filename>index.rxl</filename>.</para>
 </section>
 
 <section id="install-uninstall"><title>Uninstalling</title>

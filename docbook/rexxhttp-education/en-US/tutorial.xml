@@ -36,12 +36,15 @@ network. This chapter goes back over the same ground at a slower pace and names
 the parts: it builds a few small rexxlets, each introducing a little more of the
 API, and, unlike the short tutorial, it checks every one against a
 running server with <command>curl</command>, so the actual HTTP that
-goes back and forth is visible. It assumes RexxHTTP is installed and reachable, as the
-<xref linkend="installation" xrefstyle="select:title"/> chapter describes; the
-examples are written for a rexxlet directory mapped at <filename>/rexxlets</filename>,
-the layout the test suite uses, so a rexxlet in <filename>hello/index</filename>
-answers at <filename>/rexxlets/hello/</filename>. Adjust the path to wherever the local
-deployment maps its rexxlets.</para>
+goes back and forth is visible. It assumes RexxHTTP for Education is installed, as the
+<xref linkend="installation" xrefstyle="select:title"/> chapter describes, and it
+follows the layout of <xref linkend="install-own" xrefstyle="select:title"/>:
+each rexxlet is a file named <filename>index.rxl</filename> in a directory of
+its own in the document root, so the rexxlet in
+<filename>hello/index.rxl</filename> answers at
+<literal>http://localhost/hello/</literal>. On macOS, where the installed
+Apache listens on port 8080, write <literal>localhost:8080</literal> in every
+address.</para>
 
 <para>A rexxlet is an ordinary &Rexx; program. There is no framework class to
 subclass and no entry point to declare: the file <emphasis role="italic">is</emphasis>
@@ -61,9 +64,9 @@ of those two facts.</para>
 <indexterm><primary>charset</primary></indexterm>
 <indexterm><primary>UTF-8</primary></indexterm>
 
-<para>The smallest useful rexxlet greets the world. Put this in a file named
-<filename>index</filename> in a rexxlet directory, here
-<filename>hello/</filename>:</para>
+<para>The smallest useful rexxlet greets the world. Make a directory named
+<filename>hello</filename> in the document root, and put this in a file named
+<filename>index.rxl</filename> inside it:</para>
 
 <indexterm><primary>examples</primary>
 <secondary>writing a first rexxlet</secondary></indexterm>
@@ -76,7 +79,7 @@ Say "Hello, world"
 
 <para>Request it:</para>
 
-<programlisting>$ curl http://127.0.0.1/rexxlets/hello/
+<programlisting>$ curl http://localhost/hello/
 Hello, world
 </programlisting>
 
@@ -123,7 +126,9 @@ default), <literal>Name</literal>, <literal>Exists</literal> or
 <literal>Omitted</literal>.</para>
 
 <para>Here is a rexxlet that enumerates every argument it received, by
-position:</para>
+position. Like every rexxlet in this chapter, it goes in an
+<filename>index.rxl</filename> of its own, in the directory that its address
+names (here, <filename>multi</filename>):</para>
 
 <indexterm><primary>examples</primary>
 <secondary>counting the request arguments</secondary></indexterm>
@@ -140,7 +145,7 @@ End
 <para>Calling it shows the arguments back in the order they arrived, names in
 their original spelling:</para>
 
-<programlisting>$ curl "http://127.0.0.1/rexxlets/multi/?q=hello&amp;Lang=ca"
+<programlisting>$ curl "http://localhost/multi/?q=hello&amp;Lang=ca"
 count=2
 1: q=hello
 2: Lang=ca
@@ -160,7 +165,7 @@ Say "missing_exists=".request~arg("nope", "Exists")
 </programlisting>
 </example>
 
-<programlisting>$ curl "http://127.0.0.1/rexxlets/qs/?q=hello"
+<programlisting>$ curl "http://localhost/qs/?q=hello"
 q=hello
 exists=1
 missing_exists=0
@@ -217,7 +222,7 @@ Say "cookie set"
 </programlisting>
 </example>
 
-<programlisting>$ curl -i "http://127.0.0.1/rexxlets/setck/"
+<programlisting>$ curl -i "http://localhost/setck/"
 HTTP/1.1 200 OK
 ...
 Set-Cookie: session=abc123; Path=/
@@ -249,7 +254,7 @@ Say "session=".request~cookie("session", "Value")
 </programlisting>
 </example>
 
-<programlisting>$ curl --cookie "session=abc123" "http://127.0.0.1/rexxlets/readck/"
+<programlisting>$ curl --cookie "session=abc123" "http://localhost/readck/"
 count=1
 session=abc123
 </programlisting>
@@ -291,11 +296,11 @@ Say "body second line"
 <para>The header set after the first SAY still reaches
 the client:</para>
 
-<programlisting>$ curl -i "http://127.0.0.1/rexxlets/late/"
+<programlisting>$ curl -i "http://localhost/late/"
 HTTP/1.1 200 OK
 ...
 X-Late-Header: yes
-Content-Type: text/plain; charset=utf-8
+Content-Type: text/plain
 
 body first line
 body second line
@@ -339,7 +344,7 @@ Say "after flush"
 </programlisting>
 </example>
 
-<programlisting>$ curl "http://127.0.0.1/rexxlets/partial/"
+<programlisting>$ curl "http://localhost/partial/"
 before flush
 after flush
 </programlisting>
@@ -394,7 +399,7 @@ is shorthand for the commonest case. To redirect:</para>
 <secondary>redirecting to another location</secondary></indexterm>
 <example>
 <title>Redirecting to another location</title>
-<programlisting language="rexx">Exit .response~redirect("/rexxlets/hello/")
+<programlisting language="rexx">Exit .response~redirect("/hello/")
 </programlisting>
 </example>
 
