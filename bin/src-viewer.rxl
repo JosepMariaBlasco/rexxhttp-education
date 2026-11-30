@@ -3,8 +3,8 @@
 /* bin/src-viewer.rxl - A source viewer with on-the-fly highlighting          */
 /* =================================================================          */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
@@ -19,7 +19,7 @@
 /*                                                                            */
 /******************************************************************************/
 
-  -- This servlet can be called in two different ways. Called indirectly,
+  -- This rexxlet can be called in two different ways. Called indirectly,
   -- through an Apache Action, it serves the requested source file. Called
   -- directly, it shows its own source. Either way the work is the same one
   -- call into src-viewer.cls, which highlights when the Rexx Parser is present

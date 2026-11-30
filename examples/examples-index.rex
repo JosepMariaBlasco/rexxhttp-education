@@ -3,8 +3,8 @@
 /* examples/examples-index.rex - The index of bundled examples                */
 /* ===========================================================                */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */

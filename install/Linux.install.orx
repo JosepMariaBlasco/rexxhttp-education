@@ -4,8 +4,8 @@
 /* Linux.install - Installer for RexxHTTP on Debian/Ubuntu Linux (and WSL)    */
 /* =======================================================================    */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
@@ -81,8 +81,8 @@
                      cgiBinDir, docRoot, confFile, sources)
 
   Say
-  Say "RexxHTTP Installer for Debian/Ubuntu Linux"
-  Say "==========================================="
+  Say "RexxHTTP for Education: installer for Debian/Ubuntu Linux"
+  Say "========================================================="
   Say
   Say "Sources directory:" srcDir
   Say
@@ -420,7 +420,7 @@
   Say
   If body~caselessContains("RexxHTTP") Then Do
     Say "============================================================"
-    Say " SUCCESS: a minimal RexxHTTP installation is up and running."
+    Say " SUCCESS: RexxHTTP for Education is installed and running."
     Say "============================================================"
     Say
     Say " Open it in a browser at:  " || baseUrl"/"
@@ -430,8 +430,8 @@
     Say " explore. They are small Rexx programs; follow a link to see"
     Say " each one run."
     Say
-    Say " You can find a copy of the RexxHTTP documentation at:"
-    Say "   https://rexx.epbcn.com/rexxhttp/"
+    Say " You can find RexxHTTP for Education and its documentation at:"
+    Say "   https://rexx.epbcn.com/rexxhttp-education/"
     Say " and at:"
     Say "   " || baseUrl"/"
     Say
@@ -458,8 +458,8 @@ Uninstall: Procedure
   Use Strict Arg assumeYes, keepApache, cgiBinDir, docRoot, confFile, sources
 
   Say
-  Say "RexxHTTP Uninstaller for Debian/Ubuntu Linux"
-  Say "============================================="
+  Say "RexxHTTP for Education: uninstaller for Debian/Ubuntu Linux"
+  Say "==========================================================="
   Say
 
   -- Nothing to do if there is no Apache config tree at all.

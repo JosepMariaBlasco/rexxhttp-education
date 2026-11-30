@@ -9,7 +9,7 @@
 /*                                                                            */
 /* Use from a rexxlet:                                                        */
 /*                                                                            */
-/*    -- To load the class into a Servlet, use:                               */
+/*    -- To load the class into a rexxlet, use:                               */
 /*      ::Requires "HTML.Page.cls"                                            */
 /*                                                                            */
 /*    -- (a) explicit body:                                                   */
@@ -27,8 +27,8 @@
 /*    --           <p>Hello</p>                                               */
 /*    --         ::END                                                        */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
@@ -41,6 +41,8 @@
 /* 20260611    1.0  First version                                             */
 /* 20261029    1.1  Footer: download link to the package zip (absolute URL:   */
 /*                  the zip is not planted in local installs)                 */
+/* 20261130    1.2  The site is RexxHTTP for Education (title, header,        */
+/*                  footer, download link)                                    */
 /*                                                                            */
 /******************************************************************************/
 
@@ -61,14 +63,14 @@
   Use Strict Arg title
 
   -- Brand the title in one place, so no page has to remember to. Every title
-  -- gets " — RexxHTTP" appended, putting the page's own name first and the
-  -- site name last -- the order search engines and tab lists read best. The
-  -- one exception is a title that IS already "RexxHTTP" (the home page): its
-  -- last word is "RexxHTTP", so the rule skips it and it stays bare. Every
-  -- other page passes just its own name ("Examples", "Source viewer", ...)
-  -- and the branding is added here.
-  If \ title~word(title~words)~caselessEquals("RexxHTTP") Then
-    title = title "&mdash; RexxHTTP"
+  -- gets the site name appended after a dash, putting the page's own name
+  -- first and the site name last -- the order search engines and tab lists
+  -- read best. The one exception is a title that IS already the site name
+  -- (the home page): it stays bare. Every other page passes just its own
+  -- name ("Examples", "Source viewer", ...) and the branding is added here.
+  siteName = "RexxHTTP for Education"
+  If \ title~caselessEquals(siteName) Then
+    title = title "&mdash;" siteName
 
   body = .nil
 
@@ -211,7 +213,7 @@
   <header class="site-header">
     <div class="wrap">
       <div class="site-header__brand">
-        <p class="marca"><a href="%home%">RexxHTTP</a></p>
+        <p class="marca"><a href="%home%">RexxHTTP for Education</a></p>
         <p class="lema">Serving web content with Rexx</p>
       </div>
       <div class="code-style-bar" hidden>
@@ -262,7 +264,7 @@ Found:
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      Served by <a href="%home%">RexxHTTP</a> &mdash; a rexxlet processor for ooRexx. <a href="%home%rexxhttp.pdf">Documentation</a>. <a href="https://rexx.epbcn.com/rexxhttp/rexxhttp-latest.zip">Download</a>.
+      <a href="%home%">RexxHTTP for Education</a> &mdash; served by <a href="https://rexx.epbcn.com/rexxhttp/">RexxHTTP</a>, a rexxlet processor for ooRexx. <a href="%home%rexxhttp.pdf">Documentation</a>. <a href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">Download</a>.
       <br>
       Copyright &copy; <a href="https://rexx.epbcn.com/josep-maria-blasco/">Josep Maria Blasco</a>, 2006-%year%.
       Distributed under <a href="%home%LICENSE">the Apache 2.0 license</a>.

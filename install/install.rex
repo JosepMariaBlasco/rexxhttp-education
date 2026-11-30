@@ -4,24 +4,21 @@
 /* install.rex - Installer for RexxHTTP                                       */
 /* ====================================                                       */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
 /* License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)  */
 /*                                                                            */
-/* Installs RexxHTTP on a CLEAN machine, following the recipe of the manual's */
-/* Installation chapter. See Windows.install, Linux.install and Mac.install   */
-/* for the os-specific installation details                                   */
+/* Installs RexxHTTP for Education on a CLEAN machine. See                    */
+/* Windows.install.orx, Linux.install.orx and Mac.install.orx for the         */
+/* os-specific installation details, and readme.md for the user's view.       */
 /*                                                                            */
 /* Usage:                                                                     */
-/*   rexx install [--yes] [--zip-url URL] [--root PATH]                       */
+/*   rexx install [--yes] [--zip-url URL] [--root PATH] [--port N] [--user]   */
 /*                                                                            */
-/*   --yes         Assume "yes" to every prompt (non-interactive).            */
-/*   --zip-url U   Override the Apache Lounge ZIP URL (e.g. a newer build).   */
-/*   --root P      Server root (default C:\Apache24). For --uninstall, the    */
-/*                 same root the install used.                                */
+/* The options are described in the Help resource below (install --help).     */
 /*                                                                            */
 /* Version history:                                                           */
 /*                                                                            */
@@ -93,7 +90,7 @@ Help:
   Exit 1
 
 ::Resource Help
-install - Installer for RexxHTTP
+install - Installer for RexxHTTP for Education
 
 Usage:
   rexx install [--yes] [--zip-url URL] [--root PATH] [--port N] [--user]
@@ -101,8 +98,7 @@ Usage:
   --yes         Assume "yes" to every prompt (non-interactive).
   --zip-url U   Override the Apache Lounge ZIP URL (e.g. a newer build)
                 (Windows only).
-  --root P      Server root (default C:\Apache24). For --uninstall, the
-                same root the install used (Windows only).
+  --root P      Server root (default C:\Apache24) (Windows only).
   --port N      Have Apache listen on port N instead of the platform default
                 (80 on Windows/Linux, 8080 on macOS). Install only.
   --user        Windows only: a user-level install under %USERPROFILE%\Apache24

@@ -71,7 +71,7 @@ The first is the program, and it carries a source extension:
 ```rexx
 /* home-page.rex — the real program, some fifty lines of it */
 .response~content_type = "text/html"
-.HTML.Page~new("RexxHTTP")~done
+.HTML.Page~new("RexxHTTP for Education")~done
 ::Requires "HTML.Page.cls"
 ::Resource BODY
   ...

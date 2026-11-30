@@ -8,7 +8,7 @@ and the stylesheet link — without repeating that chrome in every one.
 How to use it from a rexxlet
 ----------------------------
 
-To load the class into a servlet, use
+To load the class into a rexxlet, use
 
 ```rexx
 ::Requires "HTML.Page.cls"
@@ -65,7 +65,8 @@ A note on the title
 -------------------
 
 The string you pass to `new` is the page's own name. The factory brands it for
-you: it appends ` — RexxHTTP` unless the name already ends in `RexxHTTP`, so
-every page reads *its own name first, the site name last*, and the home page —
-whose name simply *is* `RexxHTTP` — stays bare. You never write the suffix
+you: it appends the site name (` — RexxHTTP for Education`) unless the name
+already is the site name, so every page reads *its own name first, the site
+name last*, and the home page — whose name simply *is* the site name — stays
+bare. You never write the suffix
 yourself.

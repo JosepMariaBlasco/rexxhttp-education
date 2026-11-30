@@ -4,15 +4,17 @@
 /* uninstall.rex - Uninstaller for RexxHTTP                                   */
 /* ========================================                                   */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
 /* License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)  */
 /*                                                                            */
 /* Usage:                                                                     */
-/*   rexx uninstall [--yes] [--keep-apache]                                   */
+/*   rexx uninstall [--yes] [--root PATH] [--keep-apache] [--user]            */
+/*                                                                            */
+/* The options are described in the Help resource below (uninstall --help).   */
 /*                                                                            */
 /* Version history:                                                           */
 /*                                                                            */
@@ -21,6 +23,7 @@
 /* 20260630    1.0  First version                                             */
 /*                                                                            */
 /******************************************************************************/
+
   -- We rely on .sysCargs, which is trustworthy only when this driver is
   -- started directly (CLI or ADDRESS), not through an internal CALL. Guard
   -- inline: measuring the stack inside a routine would add its own frame.
@@ -79,7 +82,7 @@ Help:
   Exit 1
 
 ::Resource Help
-uninstall - Uninstaller for RexxHTTP
+uninstall - Uninstaller for RexxHTTP for Education
 
 Usage:
   rexx uninstall [--yes] [--root PATH] [--keep-apache] [--user]
@@ -87,8 +90,8 @@ Usage:
   --yes         Assume "yes" to every prompt (non-interactive).
   --keep-apache Remove RexxHTTP-related configuration from Apache but
                 do not remove Apache.
-  --root P      Server root (default C:\Apache24). For --uninstall, the
-                same root the install used (Windows Only).
+  --root P      Server root (default C:\Apache24): the same root the
+                install used (Windows only).
   --user        Windows only: remove a user-level install (one done with
                 install --user) from under %USERPROFILE%\Apache24. Needs no
                 elevation; stops the user's own Apache and deletes the tree

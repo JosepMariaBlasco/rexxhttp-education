@@ -3,8 +3,8 @@
 /* bin/markdown.rxl - An example Markdown renderer                            */
 /* ===============================================                            */
 /*                                                                            */
-/* This file is part of the RexxHTTP package                                  */
-/* [See https://rexx.epbcn.com/rexxhttp/]                                     */
+/* This file is part of the RexxHTTP for Education package                    */
+/* [See https://rexx.epbcn.com/rexxhttp-education/]                           */
 /*                                                                            */
 /* Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>  */
 /*                                                                            */
@@ -21,7 +21,7 @@
 /*                                                                            */
 /******************************************************************************/
 
-  -- This servlet can be called in two different ways: when called directly,
+  -- This rexxlet can be called in two different ways: when called directly,
   -- it prints its own source; when called indirectly, using an Apache
   -- Action, it works as a preprocessor for Markdown.
 

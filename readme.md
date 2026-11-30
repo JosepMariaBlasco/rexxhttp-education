@@ -57,7 +57,8 @@ Unzip the package in a directory of your choice and open a console terminal
 in the `install/` subdirectory, then type `install`. Under Windows, open the
 console as an administrator, or type `install --user` to install under your
 home directory without one; under Linux, you will need the `sudo` password.
-`install --help` lists the options.
+`install --help` lists the options, and [the installers' page](https://rexx.epbcn.com/rexxhttp-education/install/)
+explains what the installer does on each system and how to uninstall.
 
 Documentation
 -------------
