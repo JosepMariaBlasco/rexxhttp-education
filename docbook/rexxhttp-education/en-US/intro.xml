@@ -54,8 +54,8 @@ placed in the environment by RexxHTTP. The body is
 produced with the ordinary SAY
 instruction or the CHAROUT function. The response is committed on the
 first flush, which normally happens when the rexxlet ends. The
-<xref linkend="reqresp" xrefstyle="select:title"/> chapter describes this model
-in detail.</para>
+<citetitle pubwork="chapter">The Request/Response Model</citetitle> chapter
+of &RefBook; describes this model in detail.</para>
 
 <para>The remaining chapters are as follows:</para>
 
@@ -64,31 +64,37 @@ in detail.</para>
 short practical tour that builds a few small rexxlets, as a first
 introduction before the detailed treatment.</para></listitem>
 <listitem><para><xref linkend="installation" xrefstyle="select:title"/>
-explains how to install RexxHTTP and how to configure Apache to run
-rexxlets.</para></listitem>
+explains how to install RexxHTTP for Education with its installer, what the
+installer leaves on the machine, and where to put rexxlets of your
+own.</para></listitem>
 <listitem><para><xref linkend="tutorial" xrefstyle="select:title"/> covers
 the same ground as the short tutorial, but more slowly and methodically,
 naming each piece and verifying every rexxlet against a running
 server.</para></listitem>
-<listitem><para><xref linkend="reqresp" xrefstyle="select:title"/>
-describes the request and response
-model outlined above.</para></listitem>
-<listitem><para><xref linkend="clsref" xrefstyle="select:title"/> is the
-complete reference to the four classes that RexxHTTP places at a rexxlet's
-disposal.</para></listitem>
-<listitem><para><xref linkend="rationale" xrefstyle="select:title"/>
-explains why RexxHTTP is built the way it is.</para></listitem>
+<listitem><para><xref linkend="examples" xrefstyle="select:title"/> reads
+three rexxlets that do real work: the page factory, the Markdown renderer and
+the source viewer of the sample site.</para></listitem>
 <listitem><para><xref linkend="license" xrefstyle="select:title"/>
-reproduces the Apache License 2.0, under which RexxHTTP is
+reproduces the Apache License 2.0, under which RexxHTTP for Education is
 released.</para></listitem>
 </itemizedlist>
 
-<para>RexxHTTP requires &Rexx; 5.3.0 r13704 or later and Apache 2.4 or later. It is
-released under the Apache License 2.0 and published at
-<ulink url="https://rexx.epbcn.com/rexxhttp/">https://rexx.epbcn.com/rexxhttp/</ulink>
+<para>This book teaches; it is not the reference. The request and response
+model in detail, the complete reference to the four classes that RexxHTTP
+places at a rexxlet's disposal, the installation by hand on an existing Apache
+server, and the rationale behind the design are in &RefBook;.</para>
+
+<para>RexxHTTP requires &Rexx; 5.3.0 r13704 or later and Apache 2.4 or later.
+RexxHTTP for Education is the package this book belongs to: RexxHTTP itself,
+an installer for Windows, Linux and macOS, a sample site that shows its own
+source, and the examples. It is released under the Apache License 2.0 and
+published at
+<ulink url="https://rexx.epbcn.com/rexxhttp-education/">https://rexx.epbcn.com/rexxhttp-education/</ulink>
 and on GitHub at
-<ulink url="https://github.com/JosepMariaBlasco/RexxHTTP">https://github.com/JosepMariaBlasco/RexxHTTP</ulink>.
+<ulink url="https://github.com/JosepMariaBlasco/rexxhttp-education">https://github.com/JosepMariaBlasco/rexxhttp-education</ulink>.
 The first is preferred, because it uses the
-<application>Rexx Highlighter</application> to colour its program listings.</para>
+<application>Rexx Highlighter</application> to colour its program listings.
+RexxHTTP alone, without the installer and the sample site, is published at
+<ulink url="https://rexx.epbcn.com/rexxhttp/">https://rexx.epbcn.com/rexxhttp/</ulink>.</para>
 
 </chapter>
