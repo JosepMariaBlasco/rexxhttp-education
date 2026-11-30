@@ -88,6 +88,10 @@ Repository layout
   processor ([`markdown.rxl`](bin/markdown.rxl)), and the source viewer
   ([`src-viewer.rxl`](bin/src-viewer.rxl)).
 - `css/`, `js/` — the style sheets and the script of the sample site.
+- `docbook/` — the sources of this package's book (the basic concepts, the
+  tutorials and the worked examples). The book is being split from the
+  RexxHTTP manual: until both books are built, the manual is the single
+  [rexxhttp.pdf](rexxhttp.pdf).
 - [`examples/`](examples/) — the examples.
 - `install/` — the installers.
 - [`src/`](src/) — the copy of RexxHTTP.

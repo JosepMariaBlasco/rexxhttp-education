@@ -19,8 +19,8 @@ itself is developed in `JosepMariaBlasco/RexxHTTP`.
   copy of RexxHTTP") is updated in the same commit.
 - **The dependency goes one way.** This package depends on RexxHTTP;
   RexxHTTP knows nothing about this package.
-- **Not served.** `install/`, `agents.md` and this file are kept out of the
-  document root by the installer (`HtdocsExclude`, in
+- **Not served.** `install/`, `docbook/`, `agents.md` and this file are kept
+  out of the document root by the installer (`HtdocsExclude`, in
   `install/InstallHelpers.cls`). A new top-level file that must not be
   served is added to that list.
 - **Measure, don't assume.** A change to an installer is verified by

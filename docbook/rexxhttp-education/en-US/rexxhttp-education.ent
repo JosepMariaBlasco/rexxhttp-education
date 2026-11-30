@@ -1,0 +1,15 @@
+<!ENTITY PRODUCT "Documentation">
+<!ENTITY BOOKID "rexxhttp-education">
+<!ENTITY YEAR "2006-2026">
+<!ENTITY HOLDER "Josep Maria Blasco. All rights reserved.">
+<!ENTITY VERSION "1.0">
+<!ENTITY EDITION "2026.07.10">
+
+<!ENTITY Rexx "ooRexx">
+
+<!-- The companion book: the reference to RexxHTTP itself. -->
+<!ENTITY RefBook "<citetitle pubwork='book'>RexxHTTP: Reference</citetitle>">
+
+<!ENTITY nil   "<literal>.nil</literal>">
+<!ENTITY true  "<literal>.true</literal>">
+<!ENTITY false "<literal>.false</literal>">
