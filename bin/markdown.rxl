@@ -18,6 +18,7 @@
 /* 20260729         Dual path to show own source                              */
 /* 20261121         Find FencedCode.cls with ParserComponent (src-viewer.cls) */
 /*                  Restore the trace setting in a FINALLY clause             */
+/* 20261130         Run Pandoc once per request, not twice                    */
 /*                                                                            */
 /******************************************************************************/
 
@@ -38,35 +39,6 @@
   --                                                                          --
   -- In turn, .rxl files are also handled: by RexxHTTP.                       --
   ------------------------------------------------------------------------------
-
-  -- Is pandoc actually usable?
-
-  --  [Silence the probe's own trace: a missing
-  --   binary is a FAILURE, which the default Trace Normal would echo to
-  --   stderr (Apache's error.log) three lines per request even though the
-  --   degradation path below handles it. Trace(setting) pushes the new
-  --   setting and returns the previous one, which the FINALLY clause puts
-  --   back however the probe ends.]
-
-  savedTrace = Trace("Off")
-  Do
-    Address COMMAND "pandoc -v" With  -
-      Output Stem discard.            -
-      Error  Stem discard.
-  Finally
-    Call Trace savedTrace
-  End
-
-  -- No? Serve the file verbatim as UTF-8 plain text.
-
-  If rc \== 0 Then Do
-   .response~content_type = "text/plain; charset=utf-8"
-    Say .File~readChars(.request~filename)
-    Exit
-  End
-
-  -- We have Pandoc: we will emit HTML
- .response~content_type = "text/html; charset=utf-8"
 
   ------------------------------------------------------------------------------
   -- Read the document. When the Rexx Parser is installed, pre-process its    --
@@ -90,12 +62,47 @@
     source = FencedCode( .request~filename, source, "dark" )
   End
 
-  -- Run Pandoc and transform the output into a nice page
+  -- Run Pandoc, once: the same run renders the document and tells us
+  -- whether Pandoc is usable at all.
+
+  --  [Silence the trace while it runs: a missing binary is a FAILURE,
+  --   which the default Trace Normal would echo to stderr (Apache's
+  --   error.log) three lines per request even though the degradation path
+  --   below handles it. Trace(setting) pushes the new setting and returns
+  --   the previous one, which the FINALLY clause puts back however the run
+  --   ends. For the same reason we collect what the command writes to
+  --   stderr, instead of letting it through.]
+
   buffer = .Array~new
-  Address Command "pandoc -f markdown -t html" -
-    With                                       -
-      Input  Using (source)                    -
-      Output Using (buffer)
+  errors = .Array~new
+  savedTrace = Trace("Off")
+  Do
+    Address Command "pandoc -f markdown -t html" -
+      With                                       -
+        Input  Using (source)                    -
+        Output Using (buffer)                    -
+        Error  Using (errors)
+  Finally
+    Call Trace savedTrace
+  End
+
+  -- No Pandoc, or Pandoc could not render the document? Serve the file
+  -- verbatim as UTF-8 plain text.
+
+  If rc \== 0 Then Do
+   .response~content_type = "text/plain; charset=utf-8"
+    Say .File~readChars(.request~filename)
+    Exit
+  End
+
+  -- Pandoc ran. What it had to say (its warnings) goes to the error log,
+  -- and we emit HTML.
+
+  Do line Over errors
+   .error~say(line)
+  End
+
+ .response~content_type = "text/html; charset=utf-8"
 
   html = buffer~makeString
 
