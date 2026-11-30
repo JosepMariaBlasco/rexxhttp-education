@@ -23,6 +23,7 @@
 /*                  is not planted in local installs)                         */
 /* 20261130    1.2  The site is RexxHTTP for Education                        */
 /*                  Declare the charset in the content type                   */
+/*                  The package has its own book, in HTML and PDF             */
 /*                                                                            */
 /******************************************************************************/
 
@@ -42,15 +43,20 @@
     program</a> that RexxHTTP ran to produce what you are reading. If you can
     see it, the processor works.</p>
 
-    <p>From here you can read <a href="rexxhttp.pdf">the manual</a> or explore
+    <p>From here you can read <a href="book/index.html">the book</a>
+      (also <a href="rexxhttp-education.pdf">as a PDF</a>) or explore
       <a href="examples/">the bundled examples</a>.
-      Each example is a rexxlet you can read, copy, and adapt.</p>
+      Each example is a rexxlet you can read, copy, and adapt.
+      The reference to RexxHTTP itself is
+      <a href="https://rexx.epbcn.com/rexxhttp/rexxhttp.pdf">a separate
+      book</a>.</p>
 
     <div class="grid">
-      <a class="card" href="rexxhttp.pdf">
-        <p class="card-title">The manual</p>
-        <p class="card-desc">RexxHTTP, cover to cover: concepts, a short
-        tutorial, installation, and the full class reference.</p>
+      <a class="card" href="book/index.html">
+        <p class="card-title">The book</p>
+        <p class="card-desc">RexxHTTP for Education, cover to cover: the
+        basic concepts, two tutorials, installation, and three rexxlets in
+        production.</p>
       </a>
       <a class="card" href="examples/">
         <p class="card-title">The examples</p>

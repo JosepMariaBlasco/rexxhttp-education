@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>1.5. The Common Gateway Interface</title><link rel="stylesheet" type="text/css" href="Common_Content/css/default.css" /><link rel="stylesheet" media="print" href="Common_Content/css/print.css" type="text/css" /><meta name="generator" content="xsltproc 1.1.26" /><meta name="package" content="ooRexx_Documentation-Open_Object_Rexx-5.0-en-US-0-0" /><link rel="home" href="index.html" title="RexxHTTP for Education" /><link rel="up" href="concepts.html" title="Chapter 1. Basic Concepts" /><link rel="prev" href="concepts-origin.html" title="1.4. Static and Generated Resources" /><link rel="next" href="concepts-going.html" title="1.6. From CGI to RexxHTTP" /><style type="text/css">
+      body { position: relative; }
+      .code-style-bar {
+        position: absolute; top: 1.6em; right: 0; margin: 0;
+      }
+      .code-style-bar__label { margin-right: .5em; }
+      /* Too narrow for the banner: back into the flow. */
+      @media (max-width: 32em) {
+        .code-style-bar {
+          position: static; margin: .5em 0;
+        }
+      }
+    </style><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-black-and-white.css" media="not all" data-rexx-style="black-and-white" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-dark.css" media="not all" data-rexx-style="dark" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-electric.css" media="not all" data-rexx-style="electric" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-light.css" media="not all" data-rexx-style="light" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-print.css" data-rexx-style="print" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-tokio-day.css" media="not all" data-rexx-style="tokio-day" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-tokio-night.css" media="not all" data-rexx-style="tokio-night" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-blue.css" media="not all" data-rexx-style="vim-dark-blue" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-darkblue.css" media="not all" data-rexx-style="vim-dark-darkblue" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-desert.css" media="not all" data-rexx-style="vim-dark-desert" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-elflord.css" media="not all" data-rexx-style="vim-dark-elflord" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-evening.css" media="not all" data-rexx-style="vim-dark-evening" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-industry.css" media="not all" data-rexx-style="vim-dark-industry" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-koehler.css" media="not all" data-rexx-style="vim-dark-koehler" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-murphy.css" media="not all" data-rexx-style="vim-dark-murphy" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-pablo.css" media="not all" data-rexx-style="vim-dark-pablo" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-ron.css" media="not all" data-rexx-style="vim-dark-ron" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-slate.css" media="not all" data-rexx-style="vim-dark-slate" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-torte.css" media="not all" data-rexx-style="vim-dark-torte" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-delek.css" media="not all" data-rexx-style="vim-light-delek" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-morning.css" media="not all" data-rexx-style="vim-light-morning" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-peachpuff.css" media="not all" data-rexx-style="vim-light-peachpuff" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-shine.css" media="not all" data-rexx-style="vim-light-shine" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-zellner.css" media="not all" data-rexx-style="vim-light-zellner" /><script src="Common_Content/js/style-chooser.js"></script></head><body><p id="title"><a class="left" href="https://www.oorexx.org/"><img alt="Product Site" src="Common_Content/images//image_left.png" /></a></p><ul class="docnav top"><li class="previous"><a accesskey="p" href="concepts-origin.html"><strong>Prev</strong></a></li><li class="home">Open Object Rexx</li><li class="next"><a accesskey="n" href="concepts-going.html"><strong>Next</strong></a></li></ul><div class="code-style-bar" hidden="hidden"><label class="code-style-bar__label" for="rexx-style-chooser">Code style</label><select id="rexx-style-chooser" class="code-style-bar__select" data-rexx-default-style="print"><option value="black-and-white">black-and-white</option><option value="dark">dark</option><option value="electric">electric</option><option value="light">light</option><option value="print" selected="selected">print</option><option value="tokio-day">tokio-day</option><option value="tokio-night">tokio-night</option><option value="vim-dark-blue">vim-dark-blue</option><option value="vim-dark-darkblue">vim-dark-darkblue</option><option value="vim-dark-desert">vim-dark-desert</option><option value="vim-dark-elflord">vim-dark-elflord</option><option value="vim-dark-evening">vim-dark-evening</option><option value="vim-dark-industry">vim-dark-industry</option><option value="vim-dark-koehler">vim-dark-koehler</option><option value="vim-dark-murphy">vim-dark-murphy</option><option value="vim-dark-pablo">vim-dark-pablo</option><option value="vim-dark-ron">vim-dark-ron</option><option value="vim-dark-slate">vim-dark-slate</option><option value="vim-dark-torte">vim-dark-torte</option><option value="vim-light-delek">vim-light-delek</option><option value="vim-light-morning">vim-light-morning</option><option value="vim-light-peachpuff">vim-light-peachpuff</option><option value="vim-light-shine">vim-light-shine</option><option value="vim-light-zellner">vim-light-zellner</option></select></div><div class="section" id="concepts-cgi"><div class="titlepage"><div><div><h2 class="title">1.5. The Common Gateway Interface</h2></div></div></div><div class="para"><p></p>CGI, the <span class="italic italic">Common Gateway Interface</span>, is
+itself a <span class="bold bold"><strong>protocol</strong></span>, in the same<a id="id1770" class="indexterm"></a><a id="id1772" class="indexterm"></a>
+sense as above: an agreed-upon set of rules, in this case between a web server
+and a program. The rules state that when a request arrives for a certain URI,
+the server does not look for a file. It runs a program, and whatever that
+program produces is the answer. The program runs afresh on every request, and
+its task is to <span class="italic italic">build</span> the resource.</div><div class="para"><p></p>Two things have to happen for this to work. The server has to tell the
+program what it needs to know about the request, and the program has to return a
+complete answer. CGI defines both, using facilities every program already
+has.</div><div class="para"><p></p>The request comes in through the environment. When the server runs the
+program, it places the details of the request into the program's
+<span class="bold bold"><strong>environment variables</strong></span>, the ordinary<a id="id1779" class="indexterm"></a><a id="id1781" class="indexterm"></a>
+variables any program can read from the system it runs in. Which URI was
+requested, what kind of request it was, who is asking, what browser they are
+using, and dozens of other facts are each set as an environment variable with an
+agreed-upon name. If the request carries a body of data, as it does when someone
+submits a form, that body is fed to the program through its
+<span class="bold bold"><strong>standard input</strong></span>, the same input stream a program
+reads when reading from the keyboard.</div><div class="para"><p></p>The answer goes out through standard output. Whatever the program writes
+to its <span class="bold bold"><strong>standard output</strong></span>, the same place a<a id="id1786" class="indexterm"></a>
+program prints to when printing to the screen,
+<span class="italic italic">becomes the response</span>. The server takes that
+output and returns it to the browser as the answer to the request.</div><div class="para"><p></p>The answer cannot consist of the content alone. The browser needs to know
+what <span class="italic italic">kind</span> of thing it is receiving: an HTML
+page, a plain text file, or a picture. CGI requires the program to state this
+first. Before writing any of the content, the program writes a short
+<span class="bold bold"><strong>header</strong></span> announcing the content's type,<a id="id1792" class="indexterm"></a><a id="id1794" class="indexterm"></a>
+then a blank line, and only then the content itself.</div><div class="para"><p></p>The smallest complete answer a CGI program can give is:</div><pre class="programlisting">Content-Type: text/html
+
+Hello, world!</pre><div class="para"><p></p>One header line names the type of what follows, a blank line marks the end
+of the headers, and the content follows. The header comes first because the
+browser has to be told what is coming before it arrives.</div><div class="para"><p></p>A CGI program therefore has the following shape. It starts. It reads the
+request from its environment variables, and from its standard input if there is
+a body. It determines what the answer should be. It writes a header stating what
+kind of answer it is. It writes the answer. It stops. On the next request, the
+sequence runs again from the beginning.</div><div class="para"><p></p>CGI is <span class="bold bold"><strong>language-neutral</strong></span>. Nothing in the
+protocol mentions any particular programming language. Environment variables,<a id="id1802" class="indexterm"></a>
+standard input, standard output, and writing a few lines of text are available
+in <span class="italic italic">every</span> programming language. A CGI program
+can therefore be written in any of them, which is one reason CGI has remained in
+use: it requires almost nothing of the language it is written in.</div><div class="para"><p></p>CGI is not a fast protocol. A new program is started for every request,
+and starting a program has a cost. Under heavy load that cost accumulates, and
+other technologies avoid it. For most sites, such as a small business, a
+personal site or an internal tool, the cost is not significant, and CGI is
+simple to understand, simple to write, and behaves the same way
+everywhere.</div></div><div id="site_footer"></div><script type="text/javascript">
+        $("#site_footer").load("/../footer.html");
+    </script><ul class="docnav"><li class="previous"><a accesskey="p" href="concepts-origin.html"><strong>Prev</strong>1.4. Static and Generated Resources</a></li><li class="up"><a accesskey="u" href="#"><strong>Up</strong></a></li><li class="home"><a accesskey="h" href="index.html"><strong>Home</strong></a></li><li class="next"><a accesskey="n" href="concepts-going.html"><strong>Next</strong>1.6. From CGI to RexxHTTP</a></li></ul></body></html>

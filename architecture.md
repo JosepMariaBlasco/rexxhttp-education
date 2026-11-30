@@ -2,7 +2,7 @@ How This Site Works
 ===================
 
 This is a document about the architecture of the site you are reading it on.
-It assumes you have read [the manual](rexxhttp.pdf) and have met the
+It assumes you have read [the book](book/index.html) and have met the
 [three utilities](bin/) that ship with the package — the page factory, the
 Markdown renderer and the source viewer. If you have not, what follows will
 still make sense, but it will read like the description of machinery you have
@@ -208,7 +208,7 @@ creates.
 **Then reconsider the wrappers.** They earn their keep only because we wanted
 the program to be readable. If you do not, put the code straight into the
 `.rxl` and drop the second file; one rexxlet per page is the ordinary way to
-work, and the manual's [tutorial](rexxhttp.pdf) is written that way throughout.
+work, and the book's [tutorial](book/tutorial.html) is written that way throughout.
 
 One distinction to keep, though, because it is the thing that makes all of this
 defensible in the first place: **opening an extension to the viewer is not
@@ -218,6 +218,6 @@ runs anything: the file is read from disk and written back out as text. A
 because a program called it, never because somebody requested it. `.rxl` is
 deliberately absent from the viewer's list, for the mirror-image reason: a
 rexxlet is run by RexxHTTP, never shown as source. The whitelist principle the
-manual argues for is intact throughout: on this site, as on any other, the only
+RexxHTTP reference argues for is intact throughout: on this site, as on any other, the only
 files that run as code are the ones named to run as code. Here there happen to
 be ten of them, and you can read all ten.

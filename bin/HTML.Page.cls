@@ -264,7 +264,7 @@ Found:
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <a href="%home%">RexxHTTP for Education</a> &mdash; served by <a href="https://rexx.epbcn.com/rexxhttp/">RexxHTTP</a>, a rexxlet processor for ooRexx. <a href="%home%rexxhttp.pdf">Documentation</a>. <a href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">Download</a>.
+      <a href="%home%">RexxHTTP for Education</a> &mdash; served by <a href="https://rexx.epbcn.com/rexxhttp/">RexxHTTP</a>, a rexxlet processor for ooRexx. <a href="%home%book/index.html">Documentation</a>. <a href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">Download</a>.
       <br>
       Copyright &copy; <a href="https://rexx.epbcn.com/josep-maria-blasco/">Josep Maria Blasco</a>, 2006-%year%.
       Distributed under <a href="%home%LICENSE">the Apache 2.0 license</a>.

@@ -35,6 +35,18 @@ every page can show its source. This is a teaching device. Do not present it,
 in code comments or in documentation, as the way to set up a site: a
 production site does not expose its sources.
 
+The book
+--------
+
+The sources of this package's book are in
+[`docbook/rexxhttp-education/`](docbook/rexxhttp-education/) (DocBook 4.5,
+the layout of the ooRexx books). [`book/`](book/) (HTML) and
+`rexxhttp-education.pdf` are built from them with the official ooRexx
+documentation tools (`tools/bldoc_orx`: `hldoc2pdf`, `hldoc2HTML`): never
+edit them by hand; change the sources, build both again, and commit sources
+and outputs together. A listing in the book is run before it is printed.
+The reference to RexxHTTP itself is another book, in RexxHTTP's repository.
+
 Environment
 -----------
 

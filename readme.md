@@ -63,7 +63,12 @@ explains what the installer does on each system and how to uninstall.
 Documentation
 -------------
 
-The manual is in [rexxhttp.pdf](rexxhttp.pdf).
+The book of this package (the basic concepts, two tutorials, installation,
+three rexxlets in production) is in [`book/`](book/index.html), as HTML, and
+in [rexxhttp-education.pdf](rexxhttp-education.pdf). The reference to
+RexxHTTP itself (installation by hand, the request/response model, the four
+classes, the rationale) is a separate book, published with
+[RexxHTTP](https://rexx.epbcn.com/rexxhttp/).
 
 Examples
 --------
@@ -88,10 +93,8 @@ Repository layout
   processor ([`markdown.rxl`](bin/markdown.rxl)), and the source viewer
   ([`src-viewer.rxl`](bin/src-viewer.rxl)).
 - `css/`, `js/` — the style sheets and the script of the sample site.
-- `docbook/` — the sources of this package's book (the basic concepts, the
-  tutorials and the worked examples). The book is being split from the
-  RexxHTTP manual: until both books are built, the manual is the single
-  [rexxhttp.pdf](rexxhttp.pdf).
+- `book/`, `rexxhttp-education.pdf` — this package's book, built.
+- `docbook/` — the sources of the book.
 - [`examples/`](examples/) — the examples.
 - `install/` — the installers.
 - [`src/`](src/) — the copy of RexxHTTP.

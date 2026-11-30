@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>4.2. The Automated Installer</title><link rel="stylesheet" type="text/css" href="Common_Content/css/default.css" /><link rel="stylesheet" media="print" href="Common_Content/css/print.css" type="text/css" /><meta name="generator" content="xsltproc 1.1.26" /><meta name="package" content="ooRexx_Documentation-Open_Object_Rexx-5.0-en-US-0-0" /><link rel="home" href="index.html" title="RexxHTTP for Education" /><link rel="up" href="installation.html" title="Chapter 4. Installation" /><link rel="prev" href="install-before.html" title="4.1. Before You Start" /><link rel="next" href="install-site.html" title="4.3. What the Installer Leaves" /><style type="text/css">
+      body { position: relative; }
+      .code-style-bar {
+        position: absolute; top: 1.6em; right: 0; margin: 0;
+      }
+      .code-style-bar__label { margin-right: .5em; }
+      /* Too narrow for the banner: back into the flow. */
+      @media (max-width: 32em) {
+        .code-style-bar {
+          position: static; margin: .5em 0;
+        }
+      }
+    </style><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-black-and-white.css" media="not all" data-rexx-style="black-and-white" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-dark.css" media="not all" data-rexx-style="dark" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-electric.css" media="not all" data-rexx-style="electric" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-light.css" media="not all" data-rexx-style="light" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-print.css" data-rexx-style="print" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-tokio-day.css" media="not all" data-rexx-style="tokio-day" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-tokio-night.css" media="not all" data-rexx-style="tokio-night" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-blue.css" media="not all" data-rexx-style="vim-dark-blue" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-darkblue.css" media="not all" data-rexx-style="vim-dark-darkblue" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-desert.css" media="not all" data-rexx-style="vim-dark-desert" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-elflord.css" media="not all" data-rexx-style="vim-dark-elflord" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-evening.css" media="not all" data-rexx-style="vim-dark-evening" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-industry.css" media="not all" data-rexx-style="vim-dark-industry" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-koehler.css" media="not all" data-rexx-style="vim-dark-koehler" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-murphy.css" media="not all" data-rexx-style="vim-dark-murphy" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-pablo.css" media="not all" data-rexx-style="vim-dark-pablo" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-ron.css" media="not all" data-rexx-style="vim-dark-ron" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-slate.css" media="not all" data-rexx-style="vim-dark-slate" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-dark-torte.css" media="not all" data-rexx-style="vim-dark-torte" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-delek.css" media="not all" data-rexx-style="vim-light-delek" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-morning.css" media="not all" data-rexx-style="vim-light-morning" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-peachpuff.css" media="not all" data-rexx-style="vim-light-peachpuff" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-shine.css" media="not all" data-rexx-style="vim-light-shine" /><link rel="stylesheet" type="text/css" href="Common_Content/css/rexx-vim-light-zellner.css" media="not all" data-rexx-style="vim-light-zellner" /><script src="Common_Content/js/style-chooser.js"></script></head><body><p id="title"><a class="left" href="https://www.oorexx.org/"><img alt="Product Site" src="Common_Content/images//image_left.png" /></a></p><ul class="docnav top"><li class="previous"><a accesskey="p" href="install-before.html"><strong>Prev</strong></a></li><li class="home">Open Object Rexx</li><li class="next"><a accesskey="n" href="install-site.html"><strong>Next</strong></a></li></ul><div class="code-style-bar" hidden="hidden"><label class="code-style-bar__label" for="rexx-style-chooser">Code style</label><select id="rexx-style-chooser" class="code-style-bar__select" data-rexx-default-style="print"><option value="black-and-white">black-and-white</option><option value="dark">dark</option><option value="electric">electric</option><option value="light">light</option><option value="print" selected="selected">print</option><option value="tokio-day">tokio-day</option><option value="tokio-night">tokio-night</option><option value="vim-dark-blue">vim-dark-blue</option><option value="vim-dark-darkblue">vim-dark-darkblue</option><option value="vim-dark-desert">vim-dark-desert</option><option value="vim-dark-elflord">vim-dark-elflord</option><option value="vim-dark-evening">vim-dark-evening</option><option value="vim-dark-industry">vim-dark-industry</option><option value="vim-dark-koehler">vim-dark-koehler</option><option value="vim-dark-murphy">vim-dark-murphy</option><option value="vim-dark-pablo">vim-dark-pablo</option><option value="vim-dark-ron">vim-dark-ron</option><option value="vim-dark-slate">vim-dark-slate</option><option value="vim-dark-torte">vim-dark-torte</option><option value="vim-light-delek">vim-light-delek</option><option value="vim-light-morning">vim-light-morning</option><option value="vim-light-peachpuff">vim-light-peachpuff</option><option value="vim-light-shine">vim-light-shine</option><option value="vim-light-zellner">vim-light-zellner</option></select></div><div class="section" id="install-installer"><div class="titlepage"><div><div><h2 class="title">4.2. The Automated Installer</h2></div></div></div><a id="id2871" class="indexterm"></a><a id="id2873" class="indexterm"></a><a id="id2875" class="indexterm"></a><div class="para"><p></p>The installer sets up a complete, working
+RexxHTTP installation. It installs Apache, deploys the RexxHTTP sources, plants a
+welcome page and a set of example rexxlets, and finishes by checking that the
+result actually serves a request: everything a first working install
+needs, ready to open in a browser and explore.</div><div class="para"><p></p>It is written for the clean-machine case. If it finds that Apache is
+already installed, it stops without changing anything. Placing RexxHTTP onto
+an Apache that already exists is done by hand, as <em class="citetitle">RexxHTTP: Reference</em> explains.</div><div class="para"><p></p>One thing per platform is worth having ready before you start: on
+<span class="bold bold"><strong>Windows</strong></span>, a Command Prompt opened with
+<span class="italic italic">Run as administrator</span> (or, if you are not an
+administrator of the machine, the <code class="literal">--user</code> option described
+below); on
+<span class="bold bold"><strong>Linux</strong></span> (Debian, Ubuntu, or WSL), the
+<code class="command">sudo</code> password; on <span class="bold bold"><strong>macOS</strong></span>,
+<span class="application"><strong>Homebrew</strong></span> already installed. To install RexxHTTP, go to
+the unpacked package and run:</div><pre class="programlisting">cd install
+rexx install
+</pre><div class="para"><p></p>It first checks the prerequisites (that the ooRexx interpreter is
+version 5.3.0 r13704 or later, and that the tools it needs are present), then
+shows what it is about to do and asks for confirmation before changing anything.
+When the installation is finished, it prints an address for you to open and
+confirm the result works. On Linux and Windows that is
+<code class="literal">http://localhost/</code>; on macOS, where the Homebrew Apache serves
+on port 8080 so that it needs no administrator rights, it is
+<code class="literal">http://localhost:8080/</code>. Opening that address shows the welcome
+page, which is itself a rexxlet (if it appears, the processor is working) and
+links to the bundled examples.</div><div class="para"><p></p>A few options adjust its behaviour: <code class="literal">--yes</code> answers every
+prompt in advance, for an unattended run; on Windows, <code class="literal">--root</code>
+sets the server root (the default is <code class="filename">C:\Apache24</code>),
+<code class="literal">--zip-url</code> overrides the Apache download, and
+<code class="literal">--user</code> switches to a non-administrator install, described
+next. On any platform, <code class="literal">--port</code> changes the port Apache
+listens on, described further below. Running
+<code class="command">rexx install --help</code> lists them.</div><div class="para"><p></p><code class="literal">--user</code> answers a different need: installing with no
+administrator rights at all, the case of a student, or any machine where
+nobody is going to hand out that access. Under <code class="literal">--user</code> the
+default root becomes <code class="filename">%USERPROFILE%\Apache24</code> rather than
+<code class="filename">C:\Apache24</code>, still overridable with
+<code class="literal">--root</code>, and nothing is registered as a Windows
+service. Apache is started instead from a <code class="filename">start.cmd</code> left
+at the root of the server tree, which opens the server in its own window and
+hands the console back; closing that window stops the server, and unlike a
+service it does not start again on its own after a reboot; reopening
+<code class="filename">start.cmd</code> does. How to remove a <code class="literal">--user</code>
+install is covered below, alongside the rest of uninstallation.</div><div class="para"><p></p><code class="literal">--port</code> changes the port Apache listens on. Unlike the
+options above it applies on every platform. Left alone, the installer uses the
+platform's own default, the same one behind the address it prints to open
+at the end: 80 on Linux and Windows, 8080 on macOS. Passing
+<code class="command">--port</code> with a number from 1 to 65535 puts Apache on that port
+instead, and the closing address is adjusted to match. This matters most when
+the default port is already taken: before it changes anything, the installer
+checks whether the port it means to use is free, and if it is not, it stops and
+suggests trying again with another <code class="literal">--port</code> rather than
+disturbing whatever already holds it. The uninstaller needs no such option: it restores the original port on its
+own, so <code class="literal">--port</code>
+is an install-time choice only.</div></div><div id="site_footer"></div><script type="text/javascript">
+        $("#site_footer").load("/../footer.html");
+    </script><ul class="docnav"><li class="previous"><a accesskey="p" href="install-before.html"><strong>Prev</strong>4.1. Before You Start</a></li><li class="up"><a accesskey="u" href="#"><strong>Up</strong></a></li><li class="home"><a accesskey="h" href="index.html"><strong>Home</strong></a></li><li class="next"><a accesskey="n" href="install-site.html"><strong>Next</strong>4.3. What the Installer Leaves</a></li></ul></body></html>
