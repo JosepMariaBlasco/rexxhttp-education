@@ -39,8 +39,10 @@ function Check([string] $what, [bool] $ok, [string] $detail = '') {
 }
 
 function Tail([string] $path, [int] $lines = 60) {
-  if (Test-Path -LiteralPath $path) { (Get-Content -LiteralPath $path -Tail $lines) -join "`n" }
-  else { "($path does not exist)" }
+  if (Test-Path -LiteralPath $path) { return (Get-Content -LiteralPath $path -Tail $lines) -join "`n" }
+  $dir = Split-Path -Parent $path
+  $there = (Get-ChildItem -LiteralPath $dir -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', '
+  return "($path does not exist; its directory has: $there)"
 }
 
 # The body of a page, or '' when the server does not answer.
@@ -151,7 +153,8 @@ if ($Mode -eq 'service') {
   Check 'stop.cmd stops the server' $down
   & cmd.exe /c "`"$Root\start.cmd`""
   $up = WaitFor { (Page $url) -match 'RexxHTTP' } 30
-  Check 'start.cmd starts it again' $up (Tail "$Root\logs\error.log" 30)
+  $again = Page $url
+  Check 'start.cmd starts it again' $up "Status $(Status $url). The page begins:`n$($again.Substring(0, [Math]::Min(400, $again.Length)))`n$(Tail "$Root\logs\error.log" 30)"
 }
 
 Write-Host "--- Apache's error log:"

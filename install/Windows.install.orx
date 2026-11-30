@@ -64,8 +64,8 @@
   -- The five sources. On Windows the wrapper is NOT used: Apache runs
   -- RexxHTTP.rex directly via its shebang, so the wrapper is not deployed.
   -- The canonical file ships the Unix "#!/usr/bin/env rexx" shebang; the
-  -- deployed copy is rewritten to "#!rexx" at deploy time (see Step 11,
-  -- PinShebang), the form the ooRexx shebang association on Windows expects.
+  -- deployed copy is rewritten at deploy time to name this machine's
+  -- rexx.exe (see Step 11, PinShebang).
   sources = "HTTP.Request.cls HTTP.Response.cls HTTP.OutputStream.cls" -
             "HTTP.Cookie.cls RexxHTTP.rex"
 
@@ -456,11 +456,16 @@
 
   -- The canonical RexxHTTP.rex ships with a Unix "#!/usr/bin/env rexx" shebang
   -- (correct for the Linux/Mac installers, where env resolves rexx or
-  -- PinShebang pins it). On Windows Apache runs the processor through the
-  -- ooRexx shebang association, which expects "#!rexx" -- the env form does not
-  -- run here. Rewrite the first line of the DEPLOYED copy to "#!rexx", never
-  -- the canonical source.
-  Call PinShebang cgiBinDir"\RexxHTTP.rex", "#!rexx"
+  -- PinShebang pins it); the env form does not run on Windows. Rewrite the
+  -- first line of the DEPLOYED copy, never the canonical source, to name the
+  -- rexx.exe that is running this installer, by its full path. A bare
+  -- "#!rexx" would leave Apache to find rexx.exe on ITS path, and that fails
+  -- when Apache is started from an environment that does not have ooRexx's
+  -- directory on it (measured: one that dates from before ooRexx was
+  -- installed). Forward slashes, as Apache's configuration uses, and quotes,
+  -- because the path usually has a blank ("C:/Program Files/...").
+  rexxExe = .RexxInfo~executable~absolutePath~changeStr("\", "/")
+  Call PinShebang cgiBinDir"\RexxHTTP.rex", '#!"'rexxExe'"'
   Say "  OK."
 
 --------------------------------------------------------------------------------

@@ -18,11 +18,36 @@ What you need first
 - `curl`, which Windows 10 and 11, macOS and most Linux systems already
   have.
 - On Windows, the Visual C++ Redistributable (x64). If it is missing, the
-  installer stops and gives the link to download it.
+  graphical installer offers to download and install it.
 - On macOS, [Homebrew](https://brew.sh/).
 
-Installing
-----------
+Installing on Windows
+---------------------
+
+Download `rexxhttp-education-setup.exe` and run it. It carries the package
+and its own Apache, checks that ooRexx and the Visual C++ runtime are
+there, and says yes to everything else for you.
+
+- **Started normally**, it installs for you only, and needs no
+  administrator rights: everything goes into `%USERPROFILE%\Apache24`, there
+  is no Windows service, and Apache answers on this computer only. The Start
+  menu gets entries to open the site (starting Apache if needed), to start
+  and stop Apache, and to uninstall.
+- **Started as an administrator** ("Run as administrator"), it installs for
+  the machine, into `C:\Apache24`: Apache runs as a Windows service and
+  starts with Windows.
+
+Apache listens on port 80 if it is free, or else on the first free port of
+8080 to 8089; the installer tells you the address. To remove everything,
+use Uninstall in the Start menu, or "Installed apps" in Windows's settings.
+
+The installer can run unattended: `rexxhttp-education-setup.exe /S`, with
+`/USER` (install for the current user even when started as an
+administrator), `/PORT=N` and, last, `/D=PATH` (where to install). Its
+source, and how to build it, are in [`windows/`](windows/).
+
+Installing on Linux and macOS
+-----------------------------
 
 Unzip the package, open a terminal in this directory, and type:
 
@@ -36,18 +61,11 @@ anything. The options:
 | Option | Meaning |
 |---|---|
 | `--yes` | Answer "yes" to every question. |
-| `--port N` | Have Apache listen on port N instead of the default (80 on Windows and Linux, 8080 on macOS). |
-| `--user` | Windows only. Install under your home directory, with no Windows service and without being an administrator. Apache runs in a window of its own and does not start with Windows. |
-| `--root PATH` | Windows only. Where to put Apache (by default, `C:\Apache24`). |
-| `--zip-url URL` | Windows only. The Apache build to download, instead of the one the installer finds. |
+| `--port N` | Have Apache listen on port N instead of the default (80 on Linux, 8080 on macOS). |
 | `--help` | Show the options. |
 
 What it does on each system:
 
-- **Windows** — run it from a console opened as an administrator, or with
-  `--user` if you are not one. It downloads a ready-built Apache from
-  [Apache Lounge](https://www.apachelounge.com/), unpacks it, and installs
-  it as a Windows service (with `--user`, it starts it in a window instead).
 - **Linux** (Debian and Ubuntu, WSL included) — it installs Apache with
   `apt-get`, so it asks for the `sudo` password.
 - **macOS** — it installs Homebrew's `httpd`, which listens on port 8080 and
@@ -56,8 +74,23 @@ What it does on each system:
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.
 
+The same `install.rex` is what the graphical installer runs on Windows, and
+it can be run there by hand, from a console, with a Win64 ZIP of Apache
+downloaded from [Apache Lounge](https://www.apachelounge.com/download/):
+
+| Option | Meaning |
+|---|---|
+| `--apache-zip PATH` | The Apache ZIP to install. |
+| `--zip-url URL` | The address of the Apache ZIP, to download it instead. |
+| `--user` | Install under your home directory, with no Windows service and without being an administrator. Without it, the console must be opened as an administrator. |
+| `--root PATH` | Where to put Apache (by default, `C:\Apache24`, or `%USERPROFILE%\Apache24` with `--user`). |
+| `--port N` | The port, 80 by default. `--port auto` takes 80 if it is free, or else the first free port of 8080 to 8089. |
+
 Uninstalling
 ------------
+
+On Windows, after the graphical installer: Uninstall, in the Start menu.
+Otherwise:
 
 ```
 rexx uninstall.rex
@@ -88,3 +121,7 @@ The files
   [`Mac.install.orx`](Mac.install.orx) — one installer (and uninstaller)
   for each system.
 - [`InstallHelpers.cls`](InstallHelpers.cls) — what the three share.
+- [`windows/`](windows/) — the graphical installer for Windows: its NSIS
+  source, the Apache it carries (`apache.pin`), `build.sh`, which builds
+  it on Linux, and `test-installer.ps1`, which installs, checks and
+  uninstalls it.
