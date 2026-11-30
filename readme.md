@@ -77,7 +77,7 @@ The copy of RexxHTTP
 package is all a student needs. The copy is never edited here: a change to
 the processor is made in RexxHTTP, and the copy is replaced whole.
 
-The copy in this tree was taken from RexxHTTP commit `308a87c`.
+The copy in this tree was taken from RexxHTTP commit `e08cf03`.
 
 Repository layout
 -----------------
