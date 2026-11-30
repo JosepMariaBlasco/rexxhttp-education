@@ -54,11 +54,11 @@
 
   Select Case OSType()
     When "Windows" Then Do
-      -- A normal uninstall stops and de-registers the Apache service and deletes
-      -- the tree under the server root; both need Administrator, so we check up
-      -- front and stop cleanly rather than failing halfway through. A --user
-      -- uninstall skips all of that: it only stops the user's own Apache and
-      -- deletes a folder under the home, so it needs no elevation.
+      -- A normal uninstall stops and de-registers the Apache service and
+      -- deletes the tree under the server root; both need Administrator, so we
+      -- check up front and stop cleanly rather than failing halfway through. A
+      -- --user uninstall skips all of that: it only stops the user's own Apache
+      -- and deletes a folder under the home, so it needs no elevation.
       If \opts~user, \IsWindowsAdmin() Then Do
         Say "ERROR: this uninstaller must be run as Administrator."
         Say "  Open a Command Prompt with 'Run as administrator' and try again,"

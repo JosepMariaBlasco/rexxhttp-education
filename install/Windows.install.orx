@@ -222,12 +222,12 @@
     -- Probe 1b: any Apache registered as a Windows SERVICE, even if it is not
     -- running right now. Probe 1 only sees a live process; a stopped Apache
     -- service would pass it, and then our own "httpd -k install" would collide
-    -- with (or overwrite) the existing service. Every service records its binary
-    -- in the registry under HKLM\...\Services\<name>\ImagePath, so one "reg query
-    -- ... /s /v ImagePath" lists them all at once (running or stopped) and we
-    -- look for an httpd.exe among them. Changing the port would NOT help here --
-    -- the clash is over the service, not the port -- so we send the user to a
-    -- manual setup rather than suggesting --port.
+    -- with (or overwrite) the existing service. Every service records its
+    -- binary in the registry under HKLM\...\Services\<name>\ImagePath, so one
+    -- "reg query ... /s /v ImagePath" lists them all at once (running or
+    -- stopped) and we look for an httpd.exe among them. Changing the port would
+    -- NOT help here -- the clash is over the service, not the port -- so we
+    -- send the user to a manual setup rather than suggesting --port.
     If CmdOutputHas("reg query ""HKLM\SYSTEM\CurrentControlSet\Services"" /s /v ImagePath", "httpd.exe") Then Do
       Say
       Say "  STOP: an Apache is already registered as a Windows service."
@@ -243,9 +243,9 @@
   -- Probe 2: is the TCP port we are about to use already taken (by IIS or
   -- anything else)? The local address is the second token; its port is whatever
   -- follows the last colon, which also does the right thing for IPv6 forms like
-  -- [::]:80. We match only an exact port in LISTENING state, so a different port
-  -- and ephemeral :NNNport do not fool us. The port is 80 by default or whatever
-  -- --port set; if it is busy we stop and point at the --port way out.
+  -- [::]:80. We match only an exact port in LISTENING state, so a different
+  -- port and ephemeral :NNNport do not fool us. The port is 80 by default or
+  -- whatever --port set; if it is busy we stop and point at the --port way out.
   net = .Array~new
   Address System "netstat -ano -p tcp" With Output Using (net) Error Using (.Array~new)
   Do line Over net
@@ -387,16 +387,18 @@
   Say "Writing config fragment" extraConf"..."
   frag = .Resources~RexxHTTPConf~makeString("L", "0D0A"x)
   -- The <Directory> in the fragment must name the REAL document root, not the
-  -- hard-wired C:/Apache24/htdocs -- otherwise a --root or --user install (which
-  -- roots elsewhere, e.g. under %USERPROFILE%) would point the handler at a
-  -- directory that does not hold the served files, and RexxHTTP would never run.
-  -- Apache config wants forward slashes, so we convert the backslashes.
+  -- hard-wired C:/Apache24/htdocs -- otherwise a --root or --user install
+  -- (which roots elsewhere, e.g. under %USERPROFILE%) would point the handler
+  -- at a directory that does not hold the served files, and RexxHTTP would
+  -- never run. Apache config wants forward slashes, so we convert the
+  -- backslashes.
   fwdRoot = docRoot~changeStr("\", "/")
   frag = frag~changeStr("%docRoot%", fwdRoot)
   -- Splice in the install-time SetEnv lines (RexxHTTPSetEnvLines documents
-  -- which variables are emitted). We pass the forward-slashed root: Apache reads
-  -- it, and loadPackage accepts "/" on Windows too. .endOfLine is CRLF here, so
-  -- strip the trailing one the routine adds, matching the fragment's CRLF.
+  -- which variables are emitted). We pass the forward-slashed root: Apache
+  -- reads it, and loadPackage accepts "/" on Windows too. .endOfLine is CRLF
+  -- here, so strip the trailing one the routine adds, matching the fragment's
+  -- CRLF.
   frag = frag~changeStr("%SETENV%", RexxHTTPSetEnvLines(fwdRoot, "    ")~strip("T", .endOfLine))
   -- The fragment ships "ServerName localhost"; when we are on a non-default
   -- port, name the server with it (ServerName localhost:NNNN) so redirects and
@@ -428,10 +430,11 @@
   End
 
   -- The canonical RexxHTTP.rex ships with a Unix "#!/usr/bin/env rexx" shebang
-  -- (correct for the Linux/Mac installers, where env resolves rexx or PinShebang
-  -- pins it). On Windows Apache runs the processor through the ooRexx shebang
-  -- association, which expects "#!rexx" -- the env form does not run here. Rewrite
-  -- the first line of the DEPLOYED copy to "#!rexx", never the canonical source.
+  -- (correct for the Linux/Mac installers, where env resolves rexx or
+  -- PinShebang pins it). On Windows Apache runs the processor through the
+  -- ooRexx shebang association, which expects "#!rexx" -- the env form does not
+  -- run here. Rewrite the first line of the DEPLOYED copy to "#!rexx", never
+  -- the canonical source.
   Call PinShebang cgiBinDir"\RexxHTTP.rex", "#!rexx"
   Say "  OK."
 
@@ -561,30 +564,31 @@
     End
     If deployOK Then Do
       -- Record the port in the manifest only when we changed it: on a default
-      -- (80) install there is nothing for the uninstall to restore, so we pass ""
-      -- and no PORT key is written.
+      -- (80) install there is nothing for the uninstall to restore, so we pass
+      -- "" and no PORT key is written.
       If port == 80 Then manifestPort = ""
                     Else manifestPort = port
       Call WriteManifest ManifestPath("Windows", mgmtDir), serverRoot, manifestPort
       -- The htdocs manifest: the files planted in htdocs under the exclusion
       -- model, so the uninstall retires exactly those and leaves operator files
-      -- untouched. It lives beside the main manifest in the management directory,
-      -- outside the Apache tree, so it survives even a symmetric uninstall that
-      -- deletes the whole server root.
+      -- untouched. It lives beside the main manifest in the management
+      -- directory, outside the Apache tree, so it survives even a symmetric
+      -- uninstall that deletes the whole server root.
       Call WriteHtdocsManifest HtdocsManifestPath("Windows", mgmtDir), planted
       -- Generate the launcher. The neutral cwd (cd /d C:\) is the whole point:
-      -- it is what frees the uninstall to remove the Apache tree without anything
-      -- holding a live cwd. %* forwards flags such as --keep-apache through to the
-      -- uninstaller. The uninstall empties this directory of everything EXCEPT
-      -- this .cmd (it cannot delete the file CMD is still reading without CMD then
-      -- printing "The system cannot find the path specified."). So the .cmd's last
-      -- act spawns a DETACHED child (start /b) that waits ~1s for CMD to release
-      -- the file, then deletes this .cmd and rmdir's the now-empty directory. The
-      -- parent .cmd returns normally with the file still present, so there is no
-      -- failed re-read and no error message; the child does the final cleanup
-      -- after everyone has let go. %~f0 is this .cmd's own path; the directory is
-      -- passed as an absolute path with NO trailing backslash, because rmdir on
-      -- some CMD versions balks at a path ending in "\" (which %~dp0 would give).
+      -- it is what frees the uninstall to remove the Apache tree without
+      -- anything holding a live cwd. %* forwards flags such as --keep-apache
+      -- through to the uninstaller. The uninstall empties this directory of
+      -- everything EXCEPT this .cmd (it cannot delete the file CMD is still
+      -- reading without CMD then printing "The system cannot find the path
+      -- specified."). So the .cmd's last act spawns a DETACHED child (start /b)
+      -- that waits ~1s for CMD to release the file, then deletes this .cmd and
+      -- rmdir's the now-empty directory. The parent .cmd returns normally with
+      -- the file still present, so there is no failed re-read and no error
+      -- message; the child does the final cleanup after everyone has let go.
+      -- %~f0 is this .cmd's own path; the directory is passed as an absolute
+      -- path with NO trailing backslash, because rmdir on some CMD versions
+      -- balks at a path ending in "\" (which %~dp0 would give).
       cmdPath = mgmtDir"\rexxhttp-uninstall.cmd"
       cmd = .Stream~new(cmdPath)
       cmd~open("write replace")
@@ -603,7 +607,8 @@
 --------------------------------------------------------------------------------
 
   -- The base URL for the smoke test and the messages. Port 80 is implicit
-  -- (http://localhost/); any other port is spelled out (http://localhost:NNNN/).
+  -- (http://localhost/); any other port is spelled out
+  -- (http://localhost:NNNN/).
   If port == 80 Then baseUrl = "http://localhost"
                 Else baseUrl = "http://localhost:"port
 
@@ -1052,7 +1057,7 @@ RewriteServerRoot:
 -- declares the handler pointing straight at RexxHTTP.rex (no wrapper on
 -- Windows), and treats every *.rxl file in the document root as a rexxlet,
 -- with DirectoryIndex wrapper.rxl (a one-line rexxlet that Calls
--- RexxHTTP.home.rex). ${SRVROOT} resolves to the rewritten ServerRoot.
+-- home-page.rex). ${SRVROOT} resolves to the rewritten ServerRoot.
 ::Resource RexxHTTPConf
 # RexxHTTP drop-in configuration (Windows / Apache Lounge).
 # Included from httpd.conf by install\InstallWindows.rex.

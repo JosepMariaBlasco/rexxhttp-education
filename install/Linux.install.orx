@@ -13,7 +13,7 @@
 /*                                                                            */
 /* Installs RexxHTTP on a CLEAN Debian/Ubuntu machine, following the recipe   */
 /* of the manual's Installation chapter: it installs Apache 2.4 with the      */
-/* cgid and actions modules, deploys the six source files to the standard     */
+/* cgid and actions modules, deploys the five source files to the standard    */
 /* cgi-bin, drops in the rexxhttp.conf fragment, plants a minimal index       */
 /* rexxlet in the document root, and smoke-tests the whole montage with curl. */
 /*                                                                            */
@@ -72,7 +72,8 @@
   -- The Apache Listen port. Debian/Ubuntu's apache2 package ships
   -- /etc/apache2/ports.conf with "Listen 80", so 80 is the default; --port
   -- overrides it (e.g. when 80 is already taken by nginx or another server).
-  -- The uninstall needs it too, but reads it from the manifest -- see Uninstall.
+  -- The uninstall needs it too, but reads it from the manifest -- see
+  -- Uninstall.
   If opts~port \== "" Then port = opts~port
                       Else port = 80
 
@@ -204,7 +205,7 @@
   Say "  OK."
 
 --------------------------------------------------------------------------------
--- Step 6: Deploy the six sources to cgi-bin                                  --
+-- Step 6: Deploy the five sources to cgi-bin                                 --
 --------------------------------------------------------------------------------
 
   Say "Deploying sources to" cgiBinDir"..."
@@ -285,8 +286,9 @@
     Do While Lines(portsConf) > 0
       line = LineIn(portsConf)
       -- Rewrite only the Listen whose port is 80 (the one we are changing).
-      -- ports.conf also carries "Listen 443" inside <IfModule ssl> guards; those
-      -- must stay untouched, so we match the port, not just the "Listen" keyword.
+      -- ports.conf also carries "Listen 443" inside <IfModule ssl> guards;
+      -- those must stay untouched, so we match the port, not just the "Listen"
+      -- keyword.
       If line~strip~caselessAbbrev("Listen") Then Do
         stripped = line~strip
         Parse Var stripped . spec .
@@ -314,15 +316,15 @@
 -- Instead of enumerating what to deploy, copy the WHOLE package into htdocs
 -- and leave out only the scaffolding (see HtdocsExclude): install/, tests/,
 -- and the repo-only files (pack.rex, .gitattributes, agents.md), which are
--- present when installing from a git clone and absent from the published zip. Everything else becomes the
--- browsable sample web: the root index rexxlet, bin/ (page factory + the two
--- action rexxlets), the stylesheets,
--- the examples/ tree (sources highlighted on request by the viewer), src/ as a
--- readable copy, the manual PDF, readme.md and LICENSE. The AddHandler in the
--- conf fragment runs only *.rxl files as rexxlets, so every .cls/.rex/.md
--- copied here is served as text, never executed -- exactly what "a web to
--- tinker with" wants. src/ additionally lives in cgi-bin (Step
--- 6), where it executes: same folder, two destinations.
+-- present when installing from a git clone and absent from the published zip.
+-- Everything else becomes the browsable sample web: the root index rexxlet,
+-- bin/ (page factory + the two action rexxlets), the stylesheets, the examples/
+-- tree (sources highlighted on request by the viewer), src/ as a readable copy,
+-- the manual PDF, readme.md and LICENSE. The AddHandler in the conf fragment
+-- runs only *.rxl files as rexxlets, so every .cls/.rex/.md copied here is
+-- served as text, never executed -- exactly what "a web to tinker with" wants.
+-- src/ additionally lives in cgi-bin (Step 6), where it executes: same folder,
+-- two destinations.
 --
 -- PlantHtdocs returns the manifest of planted files (paths relative to the
 -- document root); it is recorded in the management directory below so the
@@ -347,7 +349,7 @@
 --------------------------------------------------------------------------------
 -- Step 9b: Deploy the management directory (self-sufficient uninstall)       --
 --------------------------------------------------------------------------------
--- Copy the six install/ files to a stable location and write a manifest, so
+-- Copy five install/ files to a stable location and write a manifest, so
 -- uninstall still exists -- and knows what to undo -- after the download is
 -- deleted. Done before the smoke test, not as a reward for it: even if the
 -- smoke test fails, the user must be able to uninstall and clean up. On Linux
@@ -404,7 +406,8 @@
 --------------------------------------------------------------------------------
 
   -- The base URL for the smoke test and messages. Port 80 is implicit
-  -- (http://localhost/); any other port is spelled out (http://localhost:NNNN/).
+  -- (http://localhost/); any other port is spelled out
+  -- (http://localhost:NNNN/).
   If port == 80 Then baseUrl = "http://localhost"
                 Else baseUrl = "http://localhost:"port
 
@@ -642,9 +645,10 @@ PinShebang: Procedure
 /******************************************************************************/
 
 -- The drop-in config fragment. Declares ONLY the handler and, via AddHandler,
--- treats every *.rxl file in the document root as a rexxlet, with DirectoryIndex
--- wrapper.rxl (a one-line rexxlet that Calls RexxHTTP.home.rex) so that requesting
--- the directory runs the landing page. This mirrors the manual's recipe.
+-- treats every *.rxl file in the document root as a rexxlet, with
+-- DirectoryIndex wrapper.rxl (a one-line rexxlet that Calls home-page.rex)
+-- so that requesting the directory runs the landing page. This mirrors the
+-- manual's recipe.
 ::Resource RexxHTTPConf
 # RexxHTTP drop-in configuration (Debian/Ubuntu).
 # Installed by install/InstallLinux.rex. Enable with: a2enconf rexxhttp

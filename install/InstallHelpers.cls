@@ -44,7 +44,7 @@
 /* supplies the message, so the wording lives in one place:                   */
 /*                                                                            */
 /*   If .Context~stackFrames~items > 1 Then Do                                */
-/*     Say IndirectInvocationMsg("install.rex"); Exit 1                       */
+/*     Say IndirectInvocationMsg("install"); Exit 1                           */
 /*   End                                                                      */
 /******************************************************************************/
 ::Routine IndirectInvocationMsg Public
@@ -336,7 +336,7 @@ BadArg:
 
 /******************************************************************************/
 /* Management directory + manifest. Two halves of "make uninstall self-       */
-/* sufficient": the six install/ files are copied to a stable management      */
+/* sufficient": five install/ files are copied to a stable management         */
 /* directory (so uninstall survives the download being deleted), and a        */
 /* manifest records the one install-time decision uninstall cannot otherwise  */
 /* recover -- the Windows server root, which may have been set with --root to */
@@ -503,12 +503,13 @@ BadArg:
   Do d Over ordered
     -- Walk up from each recorded directory towards docRoot, pruning empties.
     -- The stop test is exact string equality against docRoot. This is safe
-    -- because `current` and `d` both come from `~absolutePath` (via parentFile),
-    -- and callers pass an already-normalised docRoot: the two are produced by
-    -- the same normalisation, so they compare equal at the boundary. ACCEPTED,
-    -- not hardened: normalising docRoot here would touch the uninstall's
-    -- directory-pruning path (the most destructive in the installer) with no
-    -- e2e coverage on Win/Mac, for a mismatch the callers do not produce.
+    -- because `current` and `d` both come from `~absolutePath` (via
+    -- parentFile), and callers pass an already-normalised docRoot: the two are
+    -- produced by the same normalisation, so they compare equal at the
+    -- boundary. ACCEPTED, not hardened: normalising docRoot here would touch
+    -- the uninstall's directory-pruning path (the most destructive in the
+    -- installer) with no e2e coverage on Win/Mac, for a mismatch the callers do
+    -- not produce.
     current = d
     Do While current \== "", current \== docRoot
       f = .File~new(current)
@@ -552,7 +553,7 @@ BadArg:
 -- of what users download), and .gitattributes never made it in either, since
 -- "zip -r ... *" leaves top-level dotfiles out. They stay on this list on
 -- purpose: the installer takes its source root from its own location, so it
--- runs just as well from a git clone, where all three files DO exist and must
+-- runs just as well from a git clone, where both files DO exist and must
 -- still be kept out of the document root.
 --
 -- agents.md is the opposite case and belongs here for its own reason: it DOES
@@ -712,8 +713,8 @@ BadArg:
   End
   Return ""                                -- not found; rexxlets degrade
 
--- Produce the SetEnv lines the Apache config fragment needs for point 17, as a
--- single string of complete lines (native line terminators). Three variables,
+-- Produce the SetEnv lines the Apache config fragment needs, as a single
+-- string of complete lines (native line terminators). Three variables,
 -- all frozen here at install time so Apache's child process -- which does not
 -- see the user's PATH -- can read them at runtime:
 --
@@ -729,16 +730,17 @@ BadArg:
 --                     URLBASE makes the rexxlet 500). A subdirectory (aliased)
 --                     deployment is manual config, outside this installer.
 --   REXX_PATH         the package's own bin/ (<docRoot>/bin), so a rexxlet can
---                     resolve ::Requires "HTML.Page.cls" (and the other loadable
---                     classes that live there) no matter which directory the
---                     rexxlet itself sits in -- PLUS the directory of ooRexx's
---                     parser.cls when found (see ParserBin).
---                     Apache prefixes REXX_PATH to REDIRECT_REXX_PATH across
---                     the Action; RexxHTTP.rex reinjects it before calling the
---                     rexxlet, and ooRexx reads it at ::Requires time (and
---                     markdown.rxl at searchPath time). The package bin/ is in
---                     the slash form the Apache config uses; entries are joined
---                     with the platform list separator.
+--                     resolve ::Requires "HTML.Page.cls" (and the other
+--                     loadable classes that live there) no matter which
+--                     directory the rexxlet itself sits in -- PLUS the
+--                     directory of ooRexx's parser.cls when found (see
+--                     ParserBin). Apache prefixes REXX_PATH to
+--                     REDIRECT_REXX_PATH across the Action; RexxHTTP.rex
+--                     reinjects it before calling the rexxlet, and ooRexx reads
+--                     it at ::Requires time (and markdown.rxl at searchPath
+--                     time). The package bin/ is in the slash form the Apache
+--                     config uses; entries are joined with the platform list
+--                     separator.
 --
 -- Returned as text so each installer can splice it into the fragment it writes,
 -- wherever that installer puts SetEnv directives. Empty variables are never
@@ -765,9 +767,9 @@ BadArg:
     -- ooRexx's parser.cls when found -- the viewers locate it on ".",
     -- REXX_PATH and PATH, and Apache's child need not have ooRexx's bin
     -- directory on its PATH, so without this entry highlighting could silently
-    -- stay off even with the Parser installed. docRoot is already in the slash form the Apache
-    -- config wants, so "/bin" is glued with "/"; entries are joined with the
-    -- platform list separator.
+    -- stay off even with the Parser installed. docRoot is already in the slash
+    -- form the Apache config wants, so "/bin" is glued with "/"; entries are
+    -- joined with the platform list separator.
     rexxPath = docRoot"/bin"
     If parserBin \== "" Then
       rexxPath = rexxPath || .File~pathSeparator || parserBin

@@ -13,7 +13,7 @@
 /*                                                                            */
 /* Installs RexxHTTP on a CLEAN macOS machine, following the recipe of the    */
 /* manual's Installation chapter. It installs the Homebrew httpd formula,     */
-/* deploys the six source files to Homebrew's cgi-bin, enables the RexxHTTP   */
+/* deploys the five source files to Homebrew's cgi-bin, enables the RexxHTTP  */
 /* handler (and, defensively, the cgid/actions modules) through an Include    */
 /* fragment, plants a minimal index rexxlet, starts httpd and smoke-tests it. */
 /*                                                                            */
@@ -219,7 +219,7 @@
   Say "  OK."
 
 --------------------------------------------------------------------------------
--- Step 7: Deploy the six sources to cgi-bin                                  --
+-- Step 7: Deploy the five sources to cgi-bin                                 --
 --------------------------------------------------------------------------------
 
   Say "Deploying sources to" cgiBinDir"..."
@@ -325,14 +325,14 @@
 -- Instead of enumerating what to deploy, copy the WHOLE package into docRoot
 -- and leave out only the scaffolding (see HtdocsExclude): install/, tests/,
 -- and the repo-only files (pack.rex, .gitattributes, agents.md), which are
--- present when installing from a git clone and absent from the published zip. Everything else becomes the
--- browsable sample web: the root index rexxlet, bin/ (page factory + the two
--- action rexxlets), the stylesheets,
--- the examples/ tree (sources highlighted on request by the viewer), src/ as a
--- readable copy, the manual PDF, readme.md and LICENSE. The AddHandler in the
--- conf fragment runs only *.rxl files as rexxlets, so
--- every .cls/.rex/.md copied here is served as text, never executed. src/
--- additionally lives in cgi-bin (Step 7), where it executes: two destinations.
+-- present when installing from a git clone and absent from the published zip.
+-- Everything else becomes the browsable sample web: the root index rexxlet,
+-- bin/ (page factory + the two action rexxlets), the stylesheets, the examples/
+-- tree (sources highlighted on request by the viewer), src/ as a readable copy,
+-- the manual PDF, readme.md and LICENSE. The AddHandler in the conf fragment
+-- runs only *.rxl files as rexxlets, so every .cls/.rex/.md copied here is
+-- served as text, never executed. src/ additionally lives in cgi-bin (Step 7),
+-- where it executes: two destinations.
 --
 -- No sudo on Mac: Homebrew installs into prefixes the user owns, so PlantHtdocs
 -- copies in-process. It returns the manifest of planted files (paths relative
@@ -353,9 +353,9 @@
   Say "  OK."
 
 --------------------------------------------------------------------------------
--- Step 11b: Deploy the management directory (self-sufficient uninstall)      --
+-- Step 10b: Deploy the management directory (self-sufficient uninstall)      --
 --------------------------------------------------------------------------------
--- Copy the six install/ files to a stable location and write a manifest, so
+-- Copy five install/ files to a stable location and write a manifest, so
 -- uninstall still exists after the download is deleted. Done before the smoke
 -- test, not as a reward for it: even if the smoke test fails, the user must be
 -- able to uninstall and clean up. On Mac the layout is derived from brew, so
