@@ -559,9 +559,10 @@ BadArg:
 -- travel in the zip (it is plain text, useful to anyone who downloads the
 -- package meaning to contribute), but it is project guidance, not part of the
 -- sample web -- so it ships, and it is not served. Shipping and serving are
--- separate decisions; this list only governs the second.
+-- separate decisions; this list only governs the second. CLAUDE.md is guidance
+-- of the same kind, for the repository.
 ::Routine HtdocsExclude Public
-  Return "install tests docbook pack.rex .gitattributes agents.md"
+  Return "install tests docbook pack.rex .gitattributes agents.md CLAUDE.md"
 
 -- Is this basename a packaging artefact that must never reach htdocs? These
 -- are the same extensions pack.rex excludes from the archive it builds

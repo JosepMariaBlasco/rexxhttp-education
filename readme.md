@@ -1,0 +1,95 @@
+RexxHTTP for Education
+======================
+
+RexxHTTP for Education is hosted on:
+
+- <https://rexx.epbcn.com/rexxhttp-education/>
+- <https://github.com/JosepMariaBlasco/rexxhttp-education/>
+
+What it is
+----------
+
+[RexxHTTP](https://rexx.epbcn.com/rexxhttp/) is a rexxlet processor for
+[ooRexx](https://en.wikipedia.org/wiki/Object_REXX): it lets you write web
+pages as ordinary ooRexx programs (*rexxlets*) running under CGI on
+[Apache](https://httpd.apache.org/).
+
+This package is RexxHTTP made ready for learning and teaching. It adds, to
+the processor itself:
+
+- installers for Windows, Linux and macOS that set up Apache and RexxHTTP on
+  a clean machine;
+- a sample site that the installer plants and that explains itself: every
+  page is a rexxlet whose source you can read from the page;
+- a set of examples, from a one-line greeting to a page that fetches data
+  from the network;
+- a source viewer and a Markdown renderer, both rexxlets.
+
+A word about what this package is not. To let a site show its own source,
+the sample site serves each page through a one-line `wrapper.rxl` and keeps
+the program beside it, where the source viewer can reach it. That is a
+teaching device. It is not how a production site is set up, where nobody
+wants the sources to be readable. If you run your own Apache and want the
+processor alone, use [RexxHTTP](https://rexx.epbcn.com/rexxhttp/).
+
+RexxHTTP for Education is written by Josep Maria Blasco
+&lt;<josep.maria.blasco@epbcn.com>&gt; and distributed
+under [the Apache 2.0 license](LICENSE). Some files may
+contain contributions from other authors, as attributed
+in the corresponding copyright notices.
+
+Requirements
+------------
+
+- [ooRexx](https://www.oorexx.org/) 5.3.0 r13704 or later. It carries the
+  [Rexx Parser](https://rexx.epbcn.com/rexx-parser/), which highlights the
+  Rexx programs that the site shows.
+- [Apache](https://httpd.apache.org/) 2.4 or later. The installer sets it
+  up on a clean machine.
+- (Optional) [Pandoc](https://pandoc.org/), to
+  [render Markdown documents](bin/markdown.rxl) nicely.
+  Under Windows, Pandoc should be installed for all users.
+
+Installation
+------------
+
+Unzip the package in a directory of your choice and open a console terminal
+in the `install/` subdirectory, then type `install`. Under Windows, open the
+console as an administrator, or type `install --user` to install under your
+home directory without one; under Linux, you will need the `sudo` password.
+`install --help` lists the options.
+
+Documentation
+-------------
+
+The manual is in [rexxhttp.pdf](rexxhttp.pdf).
+
+Examples
+--------
+
+Take a look at the [examples](examples/) (source code included).
+
+The copy of RexxHTTP
+--------------------
+
+[`src/`](src/) is a verbatim copy of the `src/` directory of
+[RexxHTTP](https://github.com/JosepMariaBlasco/RexxHTTP), so that this
+package is all a student needs. The copy is never edited here: a change to
+the processor is made in RexxHTTP, and the copy is replaced whole.
+
+The copy in this tree was taken from RexxHTTP commit `308a87c`.
+
+Repository layout
+-----------------
+
+- [`bin/`](bin/) — loadable Rexx served through the site: an example page
+  factory ([`HTML.Page.cls`](bin/HTML.Page.cls)), the Pandoc-aware Markdown
+  processor ([`markdown.rxl`](bin/markdown.rxl)), and the source viewer
+  ([`src-viewer.rxl`](bin/src-viewer.rxl)).
+- `css/`, `js/` — the style sheets and the script of the sample site.
+- [`examples/`](examples/) — the examples.
+- `install/` — the installers.
+- [`src/`](src/) — the copy of RexxHTTP.
+- [`home-page.rex`](home-page.rex), `wrapper.rxl` — the home page of the
+  sample site.
+- [`architecture.md`](architecture.md) — how the sample site works.
