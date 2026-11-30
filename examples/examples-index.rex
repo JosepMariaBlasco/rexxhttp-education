@@ -15,13 +15,14 @@
 /* Date     Version Details                                                   */
 /* -------- ------- --------------------------------------------------------- */
 /* 20260704    1.0  First version                                             */
+/* 20261130         Declare the charset in the content type                   */
 /*                                                                            */
 /******************************************************************************/
 
   -- We will build our page manually and feed it to the page
   -- using the ~body method
 
- .response~content_type = "text/html"
+ .response~content_type = "text/html; charset=utf-8"
 
   body = .MutableBuffer~new
   eol  = .endOfLine

@@ -22,10 +22,11 @@
 /* 20261029    1.1  Download link to the package zip (absolute URL: the zip   */
 /*                  is not planted in local installs)                         */
 /* 20261130    1.2  The site is RexxHTTP for Education                        */
+/*                  Declare the charset in the content type                   */
 /*                                                                            */
 /******************************************************************************/
 
- .response~content_type = "text/html"
+ .response~content_type = "text/html; charset=utf-8"
 
  .HTML.Page~new("RexxHTTP for Education")~done
 
