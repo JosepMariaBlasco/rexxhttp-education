@@ -11,8 +11,10 @@
 /* License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)  */
 /*                                                                            */
 /* Installs RexxHTTP on a CLEAN Windows machine, following the recipe of the  */
-/* manual's Installation chapter. Because the Apache project ships no Windows */
-/* binary, this fetches a ready-built Apache from Apache Lounge over HTTP,    */
+/* manual's Installation chapter. The Apache project ships no Windows binary, */
+/* so this takes a ready-built Apache from Apache Lounge, as a ZIP: one       */
+/* already on the machine (--apache-zip; the graphical installer carries one  */
+/* and passes it here) or one to download (--zip-url). It                     */
 /* unpacks it, enables the cgi and actions modules and the RexxHTTP handler   */
 /* through an Include fragment (the main httpd.conf is left untouched bar one */
 /* appended Include line), deploys the sources to cgi-bin, plants a minimal   */
@@ -34,27 +36,17 @@
 /*   - curl (shipped with Windows 10/11). Used to fetch Apache and to smoke   */
 /*     test. If absent, the installer stops.                                  */
 /*                                                                            */
-/* Usage:                                                                     */
-/*   rexx InstallWindows.rex [--yes] [--zip-url URL] [--root PATH]            */
-/*   rexx InstallWindows.rex --uninstall [--yes] [--root PATH]                */
-/*                                              [--keep-apache]               */
-/*                                                                            */
-/*   --yes         Assume "yes" to every prompt (non-interactive).            */
-/*   --zip-url U   Override the Apache Lounge ZIP URL (e.g. a newer build).   */
-/*   --root P      Server root (default C:\Apache24). For --uninstall, the    */
-/*                 same root the install used.                                */
-/*   --uninstall   Remove what the installer put here. Symmetric with the     */
-/*                 clean-target install: it also deletes the server root,     */
-/*                 returning the machine to its pre-install state.            */
-/*   --keep-apache With --uninstall, retire ONLY RexxHTTP (the Include line,  */
-/*                 the fragment, the cgi-bin sources, the index rexxlet) and  */
-/*                 leave the Apache tree in place. The "coexist" path.        */
+/* This file is not run directly: install.rex and uninstall.rex call it with  */
+/* the options they have parsed. See their --help for the options.            */
 /*                                                                            */
 /* Version history:                                                           */
 /*                                                                            */
 /* Date     Version Details                                                   */
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version.                                            */
+/* 20261130    1.1  --apache-zip; no more reading of Apache Lounge's download */
+/*                  page. --port auto. A --user install listens on 127.0.0.1  */
+/*                  only, and gets a stop.cmd beside its start.cmd.           */
 /*                                                                            */
 /******************************************************************************/
 
@@ -81,13 +73,12 @@
 -- Defaults (overridable on the command line)                                 --
 --------------------------------------------------------------------------------
 
-  -- Apache Lounge VS17 is a long-established, conservative choice: it runs on
-  -- the 14.x VC++ runtime that most machines already carry. Each VS series
-  -- page lists exactly one (latest) build; we read it and extract the Win64
-  -- ZIP href, so this stays current without hand-editing. The URL can also be
-  -- given outright with --zip-url, skipping the page read entirely.
-  loungePage = "https://www.apachelounge.com/download/VS17/"
-  zipUrl     = ""                 -- empty => discover from loungePage
+  -- Where Apache comes from: an Apache Lounge Win64 ZIP, either already on
+  -- this machine (--apache-zip) or to be downloaded (--zip-url). One of the
+  -- two must be given: the installer does not go looking for a build.
+  loungePage = "https://www.apachelounge.com/download/"
+  zipUrl     = ""
+  apacheZip  = ""
   serverRoot = "C:\Apache24"
 
 --------------------------------------------------------------------------------
@@ -118,13 +109,22 @@
   -- (the driver leaves these empty otherwise, preserving "discover/default").
   If opts~serverRoot \== "" Then serverRoot = opts~serverRoot
   If opts~zipUrl     \== "" Then zipUrl     = opts~zipUrl
+  If opts~apacheZip  \== "" Then apacheZip  = opts~apacheZip
 
   -- The Apache Listen port. Windows/Apache Lounge ships httpd.conf with
   -- "Listen 80", so 80 is the default; --port overrides it (e.g. when 80 is
-  -- already taken by IIS or another server). The uninstall needs it too, but
+  -- already taken by IIS or another server). "auto" is settled below, once
+  -- we know which ports are taken. The uninstall needs the port too, but
   -- reads it from the manifest -- see Uninstall.
   If opts~port \== "" Then port = opts~port
                       Else port = 80
+
+  -- A --user install is for one person at one machine, so its Apache listens
+  -- on the loopback address only: nothing is offered to the network (and
+  -- Windows Firewall has nothing to ask about). A service install listens on
+  -- every address, as Apache's own httpd.conf does.
+  If userMode Then listenAddr = "127.0.0.1"
+              Else listenAddr = ""
 
   -- Derived paths, all under the server root we control.
   apacheBin  = serverRoot"\bin\httpd.exe"
@@ -246,19 +246,24 @@
   -- [::]:80. We match only an exact port in LISTENING state, so a different
   -- port and ephemeral :NNNport do not fool us. The port is 80 by default or
   -- whatever --port set; if it is busy we stop and point at the --port way out.
-  net = .Array~new
-  Address System "netstat -ano -p tcp" With Output Using (net) Error Using (.Array~new)
-  Do line Over net
-    If \line~caselessContains("LISTENING") Then Iterate
-    Parse Var line . localAddr .
-    colon = localAddr~lastPos(":")
-    If colon == 0 Then Iterate
-    If localAddr~substr(colon + 1) == port Then Do
+  busy = ListeningPorts()
+  If port == "auto" Then Do
+    -- "auto": 80 if it is free, or else the first free one of 8080 to 8089.
+    port = FirstFreePort(busy)
+    If port == "" Then Do
       Say
-      Say "  STOP:" PortBusyMsg(port)
+      Say "  STOP: ports 80 and 8080 to 8089 are all busy."
+      Say "  You can name a free port with: install --port NNNN"
       Say "  Nothing was changed."
       Return 1
     End
+    Say "  Apache will listen on port" port"."
+  End
+  Else If busy~hasIndex(port + 0) Then Do
+    Say
+    Say "  STOP:" PortBusyMsg(port)
+    Say "  Nothing was changed."
+    Return 1
   End
   Say "  OK."
 
@@ -279,22 +284,34 @@
   Say "  OK."
 
 --------------------------------------------------------------------------------
--- Step 5: Resolve the Apache Lounge ZIP URL                                  --
+-- Step 5: Where does Apache come from?                                       --
 --------------------------------------------------------------------------------
 
-  If zipUrl == "" Then Do
-    Say "Finding the latest Apache (Win64) on" loungePage"..."
-    zipUrl = DiscoverZipUrl(loungePage)
-    If zipUrl == "" Then Do
-      Say "  ERROR: could not find a Win64 build link on the download page."
-      Say "  The page layout may have changed. Pass the ZIP URL directly with"
-      Say "  --zip-url, copying it from" loungePage
+  Select
+    When apacheZip \== "" Then Do
+      If \SysFileExists(apacheZip) Then Do
+        Say "  ERROR:" apacheZip "does not exist (--apache-zip)."
+        Say "  Nothing was changed."
+        Return 1
+      End
+      Say "Using the Apache ZIP at" apacheZip
+    End
+    When zipUrl \== "" Then
+      Say "Using the ZIP URL given on the command line:" zipUrl
+    Otherwise Do
+      Say
+      Say "  STOP: this installer needs to be told which Apache to install."
+      Say "  The easy way is the graphical installer of RexxHTTP for Education,"
+      Say "  which carries its own Apache: see"
+      Say "    https://rexx.epbcn.com/rexxhttp-education/"
+      Say "  To use this installer instead, download the Win64 ZIP from"
+      Say "   " loungePage
+      Say "  and pass it with --apache-zip PATH (or pass its address with"
+      Say "  --zip-url URL)."
+      Say "  Nothing was changed."
       Return 1
     End
-    Say "  Found:" zipUrl
   End
-  Else
-    Say "Using the ZIP URL given on the command line:" zipUrl
 
 --------------------------------------------------------------------------------
 -- Step 6: Confirm before making changes                                      --
@@ -302,7 +319,10 @@
 
   Say
   Say "About to:"
-  Say "  - download and unpack Apache into" serverRoot
+  If apacheZip \== "" Then
+    Say "  - unpack Apache into" serverRoot
+  Else
+    Say "  - download and unpack Apache into" serverRoot
   Say "  - enable cgi + actions and the RexxHTTP handler via an Include"
   Say "  - deploy the RexxHTTP sources to" cgiBinDir
   If userMode Then
@@ -321,20 +341,24 @@
 --------------------------------------------------------------------------------
 
   Say
-  Say "Downloading Apache..."
-  zipTmp = .File~temporaryPath || "rexxhttp-apache.zip"
-  -- -L follows redirects; a browser-like UA avoids the odd 403.
-  cmd = 'curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"' -
-        '-o "'zipTmp'" "'zipUrl'"'
-  If SysCmd(cmd) \== 0 Then Do
-    Say "  ERROR: download failed."
-    Return 1
+  If apacheZip \== "" Then
+    zipTmp = apacheZip                 -- already here: nothing to download
+  Else Do
+    Say "Downloading Apache..."
+    zipTmp = .File~temporaryPath || "rexxhttp-apache.zip"
+    -- -L follows redirects; a browser-like UA avoids the odd 403.
+    cmd = 'curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"' -
+          '-o "'zipTmp'" "'zipUrl'"'
+    If SysCmd(cmd) \== 0 Then Do
+      Say "  ERROR: download failed."
+      Return 1
+    End
+    If \SysFileExists(zipTmp) Then Do
+      Say "  ERROR: nothing was downloaded."
+      Return 1
+    End
+    Say "  OK."
   End
-  If \SysFileExists(zipTmp) Then Do
-    Say "  ERROR: nothing was downloaded."
-    Return 1
-  End
-  Say "  OK."
 
 --------------------------------------------------------------------------------
 -- Step 8: Unpack Apache with tar.exe (native on Windows 10/11)               --
@@ -374,10 +398,11 @@
 
   -- Apache Lounge ships ServerRoot baked to its own build path (it varies by
   -- build). Rewrite it to the location we actually installed into, so every
-  -- derived path (htdocs, cgi-bin, logs) resolves correctly. When --port asked
-  -- for a non-default port, the same pass rewrites httpd.conf's "Listen 80".
+  -- derived path (htdocs, cgi-bin, logs) resolves correctly. The same pass
+  -- rewrites httpd.conf's "Listen 80" when the port is another one, or when
+  -- Apache is to listen on one address only (a --user install).
   Say "Setting ServerRoot in httpd.conf..."
-  Call RewriteServerRoot confFile, serverRoot, port
+  Call RewriteServerRoot confFile, serverRoot, port, listenAddr
   Say "  OK."
 
 --------------------------------------------------------------------------------
@@ -461,6 +486,19 @@
   planted = PlantHtdocs(srcRoot, docRoot, "")
   Say "  OK." planted~items "files planted."
 
+  -- The address of the site. Port 80 is implicit (http://localhost/); any
+  -- other port is spelled out (http://localhost:NNNN/).
+  If port == 80 Then baseUrl = "http://localhost"
+                Else baseUrl = "http://localhost:"port
+
+  -- Leave an Internet shortcut to the site in the server root: double-clicking
+  -- it opens the site in the browser, whatever port the install ended up on.
+  -- The graphical installer points its Start menu entry at this file.
+  siteUrl = serverRoot"\RexxHTTP for Education.url"
+  crlf = "0D0A"x
+  Call CharOut siteUrl, "[InternetShortcut]"crlf"URL="baseUrl"/"crlf
+  Call Stream siteUrl, "C", "Close"
+
 --------------------------------------------------------------------------------
 -- Step 13: Start httpd                                                       --
 --------------------------------------------------------------------------------
@@ -470,26 +508,55 @@
     -- in the server root so the user can start Apache without remembering the
     -- httpd.exe syntax, then start it now so the install ends up serving.
     startCmd = serverRoot"\start.cmd"
-    Say "Writing the launcher" startCmd"..."
+    stopCmd  = serverRoot"\stop.cmd"
+    Say "Writing the launchers" startCmd "and" stopCmd"..."
     cmd = .Stream~new(startCmd)
     cmd~open("write replace")
     -- The launcher starts httpd DETACHED in its own window and returns at once,
-    -- so it does not tie up the console it was run from. Closing the Apache
-    -- window (titled "Apache 2.4") stops the server. start's first quoted token
-    -- is the window TITLE, so we pass one explicitly before the executable --
-    -- otherwise start would treat the quoted exe path as the title and fail.
+    -- so it does not tie up the console it was run from. The window starts
+    -- minimized, and its title says what it is; closing it stops the server.
+    -- start's first quoted token is the window TITLE, so we pass one
+    -- explicitly before the executable -- otherwise start would treat the
+    -- quoted exe path as the title and fail.
     cmd~lineout("@echo off")
     cmd~lineout("rem Start RexxHTTP's Apache (user-level install, no service).")
-    cmd~lineout("rem A new window titled 'Apache 2.4' opens; close it to stop the server.")
-    cmd~lineout('start "Apache 2.4" "'apacheBin'"')
+    cmd~lineout("rem A minimized window opens; close it, or run stop.cmd, to stop the server.")
+    -- /d: Apache starts in its own server root, whatever directory the
+    -- launcher was run from, so that it keeps no other directory in use.
+    cmd~lineout('start "'ApacheWindowTitle()'" /min /d "'serverRoot'"' -
+                '"'apacheBin'"')
+    cmd~close
+    -- Its companion stops the Apache of THIS install, and no other httpd.exe
+    -- that may be running on the machine (see StopApacheCommand).
+    cmd = .Stream~new(stopCmd)
+    cmd~open("write replace")
+    cmd~lineout("@echo off")
+    cmd~lineout("rem Stop RexxHTTP's Apache (user-level install, no service).")
+    cmd~lineout(StopApacheCommand(apacheBin))
+    cmd~close
+    -- And open.cmd opens the site in the browser, starting Apache first when
+    -- it is not running (after a restart of Windows, say): the one thing to
+    -- double-click. The graphical installer points its main Start menu entry
+    -- at it. IsApacheRunningCommand ends with errorlevel 1 when it is not.
+    openCmd = serverRoot"\open.cmd"
+    cmd = .Stream~new(openCmd)
+    cmd~open("write replace")
+    cmd~lineout("@echo off")
+    cmd~lineout("rem Open the RexxHTTP for Education site, starting Apache if needed.")
+    cmd~lineout(IsApacheRunningCommand(apacheBin))
+    cmd~lineout("if errorlevel 1 (")
+    cmd~lineout('  call "'startCmd'"')
+    cmd~lineout("  timeout /t 2 /nobreak >nul")
+    cmd~lineout(")")
+    cmd~lineout('start "" "'baseUrl'/"')
     cmd~close
     Say "  OK."
 
     Say "Starting Apache (no service; user-level install)..."
-    -- Launch it detached in its own window, so it keeps running after this
-    -- installer returns and does not block the install console.
-    Address System "cmd /c start ""RexxHTTP Apache"" """ || apacheBin || """"
-    Call SysSleep 1.5
+    -- Through the launcher, so that what the user will run later is what has
+    -- been tried here. It returns at once; Apache keeps running after this
+    -- installer ends.
+    Address System "cmd /c """ || startCmd || """"
     Say "  OK."
   End
   Else Do
@@ -510,7 +577,6 @@
       Say "  (httpd -k start). Check" serverRoot"\logs\error.log."
       Return 1
     End
-    Call SysSleep 1.5
     Say "  OK."
   End
 
@@ -543,7 +609,8 @@
     -- service teardown and the elevation check, and deletes the home folder).
     Say "User-level install: no separate uninstaller is deployed."
     Say "  (To remove it later, run 'rexx uninstall --user' from the unpacked"
-    Say "  package. Closing the Apache window stops the server meanwhile.)"
+    Say "  package, adding --root if you gave one here. Closing the Apache"
+    Say "  window, or running stop.cmd, stops the server meanwhile.)"
   End
   Else Do
     mgmtDir = ManagementDir("Windows", serverRoot)
@@ -606,19 +673,19 @@
 -- Step 14: Smoke test                                                        --
 --------------------------------------------------------------------------------
 
-  -- The base URL for the smoke test and the messages. Port 80 is implicit
-  -- (http://localhost/); any other port is spelled out
-  -- (http://localhost:NNNN/).
-  If port == 80 Then baseUrl = "http://localhost"
-                Else baseUrl = "http://localhost:"port
-
+  -- Apache needs a moment to come up, more on a slow or busy machine, so the
+  -- page is asked for until it answers, for up to twenty seconds.
   Say "Smoke test (curl" baseUrl"/)..."
-  out = .Array~new
-  Address System "curl -s --noproxy localhost" baseUrl"/" -
-    With Output Using (out) Error Using (.Array~new)
-  body = ""
-  Do l Over out
-    body = body || l
+  Do attempt = 1 To 20
+    out = .Array~new
+    Address System "curl -s --noproxy localhost" baseUrl"/" -
+      With Output Using (out) Error Using (.Array~new)
+    body = ""
+    Do l Over out
+      body = body || l
+    End
+    If body~caselessContains("RexxHTTP") Then Leave
+    Call SysSleep 1
   End
 
   Say
@@ -641,8 +708,12 @@
       Say
       Say "   """startCmd""""
       Say
-      Say " It opens Apache in a separate window titled 'Apache 2.4' and returns"
-      Say " to your prompt. Closing that Apache window stops the server."
+      Say " It opens Apache in a minimized window of its own and returns to your"
+      Say " prompt. Closing that window stops the server, and so does:"
+      Say
+      Say "   """stopCmd""""
+      Say
+      Say " This Apache answers on this machine only (it listens on 127.0.0.1)."
       Say
       Say " To uninstall later, run from the install subdirectory of the"
       Say " unpacked package (no elevation needed):"
@@ -759,11 +830,11 @@ Uninstall: Procedure
     If userMode Then Do
       -- A --user install registered no service: Apache runs as a detached
       -- httpd from the start.cmd window. There is nothing to -k stop or
-      -- -k uninstall (those would just fail silently), so we go straight to
-      -- taskkill, which is what actually ends that detached httpd.
+      -- -k uninstall (those would just fail silently), so we end the httpd
+      -- processes of THIS install, and of no other (see StopApacheCommand).
       Say "Stopping Apache (user-level install; no service)..."
-      Address System "cmd /c taskkill /f /im httpd.exe >nul 2>&1"
-      Call SysSleep 0.5
+      Address System StopApacheCommand(apacheBin) ">nul 2>&1"
+      Call SysSleep 1
       Say "  OK."
     End
     Else Do
@@ -960,42 +1031,72 @@ HasVCRedist:
   Return SysFileExists(win"\System32\VCRUNTIME140.dll")
 
 /******************************************************************************/
-/* DiscoverZipUrl: read an Apache Lounge VS series page and return the        */
-/* absolute URL of its Win64 httpd ZIP. Each series page lists one build.     */
-/* Matching is caseless (the page mixes Win64/win64, VS17/vs17).              */
+/* ListeningPorts: the TCP ports something is listening on, as a Set of       */
+/* numbers. netstat's local address is the second token of each line; its     */
+/* port is whatever follows the last colon, which also does the right thing   */
+/* for IPv6 forms like [::]:80. Only lines in LISTENING state count.          */
 /******************************************************************************/
-DiscoverZipUrl:
-  Use Strict Arg pageUrl
-  cmd = 'curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"' -
-        '"'pageUrl'"'
-  page = .Array~new
-  Address System cmd With Output Using (page) Error Using (.Array~new)
-  If RC \== 0 Then Return ""
-
-  -- Pull the href that names a Win64 httpd ZIP under /binaries/.
-  href = ""
-  Do line Over page
-    low = Lower(line)
-    If low~contains("/binaries/httpd-"),    -
-       low~contains("win64"),               -
-       low~contains(".zip") Then Do
-      -- Extract the href="...zip" token on this line.
-      p = low~pos('href="')
-      If p > 0 Then Do
-        rest = line~substr(p + 6)
-        q = rest~pos('"')
-        If q > 0 Then Do
-          href = rest~left(q - 1)
-          Leave
-        End
-      End
-    End
+ListeningPorts: Procedure
+  ports = .Set~new
+  net = .Array~new
+  Address System "netstat -ano -p tcp" With Output Using (net) Error Using (.Array~new)
+  Do line Over net
+    If \line~caselessContains("LISTENING") Then Iterate
+    Parse Var line . localAddr .
+    colon = localAddr~lastPos(":")
+    If colon == 0 Then Iterate
+    p = localAddr~substr(colon + 1)
+    If p~dataType("W") Then ports~put(p + 0)
   End
+  Return ports
 
-  If href == "" Then Return ""
-  -- Make it absolute against the site root if it came back path-relative.
-  If href~caselessAbbrev("http") Then Return href
-  Return "https://www.apachelounge.com" || href
+/******************************************************************************/
+/* FirstFreePort: what "--port auto" settles on. 80 if nothing listens on it  */
+/* (the address is then the plain http://localhost/), or else the first free  */
+/* port of 8080 to 8089; "" if every one of them is taken.                    */
+/******************************************************************************/
+FirstFreePort: Procedure
+  Use Strict Arg busy
+  If \busy~hasIndex(80) Then Return 80
+  Do p = 8080 To 8089
+    If \busy~hasIndex(p) Then Return p
+  End
+  Return ""
+
+/******************************************************************************/
+/* ApacheWindowTitle: the title of the window a --user install's Apache runs  */
+/* in. It is the only thing the user sees of that window, so it says what the */
+/* window is and what closing it does.                                        */
+/******************************************************************************/
+ApacheWindowTitle: Procedure
+  Return "RexxHTTP for Education - close this window to stop the server"
+
+/******************************************************************************/
+/* IsApacheRunningCommand: a command for a .cmd file that ends with           */
+/* errorlevel 0 when the Apache of this server root is running, and 1 when it */
+/* is not. The same test of the process's path as StopApacheCommand.          */
+/******************************************************************************/
+IsApacheRunningCommand: Procedure
+  Use Strict Arg apacheBin
+  quoted = apacheBin~changeStr("'", "''")
+  Return 'powershell -NoProfile -Command "if (Get-Process httpd -ErrorAction' -
+         "SilentlyContinue | Where-Object { $_.Path -eq '"quoted"' })"         -
+         '{ exit 0 } else { exit 1 }"'
+
+/******************************************************************************/
+/* StopApacheCommand: the command that ends the Apache of a --user install,   */
+/* which runs with no service. It ends the httpd.exe processes started from   */
+/* THIS server root and no others: "taskkill /im httpd.exe" would also end    */
+/* any other Apache the same person is running. PowerShell is part of         */
+/* Windows 10 and 11. A quote in the path is doubled, as PowerShell's         */
+/* single-quoted strings ask.                                                 */
+/******************************************************************************/
+StopApacheCommand: Procedure
+  Use Strict Arg apacheBin
+  quoted = apacheBin~changeStr("'", "''")
+  Return 'powershell -NoProfile -Command "Get-Process httpd -ErrorAction' -
+         "SilentlyContinue | Where-Object { $_.Path -eq '"quoted"' } |"     -
+         'Stop-Process -Force"'
 
 /******************************************************************************/
 /* RewriteServerRoot: Apache Lounge bakes its own build path (e.g.            */
@@ -1007,10 +1108,11 @@ DiscoverZipUrl:
 /* httpd.conf ships "Listen 80", and we change it in place (rather than       */
 /* adding a Listen to our fragment) so there is exactly one Listen and no     */
 /* clash. The address part of "Listen 0.0.0.0:80" style lines, if any, is     */
-/* preserved.                                                                 */
+/* preserved -- unless the caller names the one address to listen on (a       */
+/* --user install: 127.0.0.1), and then the line becomes "Listen addr:port".  */
 /******************************************************************************/
 RewriteServerRoot:
-  Use Strict Arg conf, root, port = 80
+  Use Strict Arg conf, root, port = 80, listenAddr = ""
   fwd = root~changeStr("\", "/")
 
   -- Derive the factory build-root from DocumentRoot (".../htdocs" -> "...").
@@ -1033,6 +1135,8 @@ RewriteServerRoot:
     line = LineIn(conf)
     If line~strip~caselessAbbrev("ServerRoot") Then
       line = 'ServerRoot "'fwd'"'
+    Else If listenAddr \== "", line~strip~caselessAbbrev("Listen") Then
+      line = "Listen" listenAddr":"port
     Else If port \== 80, line~strip~caselessAbbrev("Listen") Then
       line = RewriteListen(line, port)
     Else If baked \== "", baked \== fwd Then

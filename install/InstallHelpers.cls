@@ -103,7 +103,11 @@
 /*   keepApache  -- 0 | 1   (uninstall only)                                  */
 /*   serverRoot  -- "" or the path        (Windows only)                      */
 /*   zipUrl      -- "" or the URL          (Windows only, install only)       */
-/*   port        -- "" or a numeric string 1..65535 (the Apache Listen port)  */
+/*   apacheZip   -- "" or the path of an Apache Lounge ZIP already on this    */
+/*                  machine                (Windows only, install only)       */
+/*   port        -- "" or a numeric string 1..65535 (the Apache Listen port), */
+/*                  or "auto" (Windows only: the first free port of a short   */
+/*                  list; see FirstFreePort in Windows.install.orx)           */
 /*   user        -- 0 | 1   (Windows only; a user-level install with no       */
 /*                  service and no elevation, rooted under the home)          */
 /******************************************************************************/
@@ -118,6 +122,7 @@
   opts~keepApache = 0
   opts~serverRoot = ""
   opts~zipUrl     = ""
+  opts~apacheZip  = ""
   opts~port       = ""
   opts~user       = 0
 
@@ -153,12 +158,31 @@
         opts~zipUrl = args[i]
       End
 
+      When "--apache-zip" Then Do
+        If \isWindows Then
+          Return BadArg(opts, "--apache-zip can only be specified under Windows.")
+        If mode \== "install" Then
+          Return BadArg(opts, "--apache-zip is only valid for install.")
+        i = i + 1
+        If i > args~items Then Return BadArg(opts, "Missing value for --apache-zip.")
+        opts~apacheZip = args[i]
+      End
+
       When "--port" Then Do
         If mode \== "install" Then
           Return BadArg(opts, "--port is only valid for install; it is not needed to uninstall.")
         i = i + 1
         If i > args~items Then Return BadArg(opts, "Missing value for --port.")
         value = args[i]
+        -- "auto" asks the installer to find a free port itself. Only the
+        -- Windows installer knows how, so it is refused elsewhere.
+        If value~caselessEquals("auto") Then Do
+          If \isWindows Then
+            Return BadArg(opts, "--port auto can only be specified under Windows.")
+          opts~port = "auto"
+          i = i + 1
+          Iterate
+        End
         -- A TCP port is a whole number in 1..65535. Reject anything else
         -- (non-numeric, fractional, out of range) here, so the *.install
         -- files can trust opts~port without re-checking.
@@ -188,6 +212,10 @@
   -- the combination rather than half-dismantle the user's private Apache.
   If opts~user, opts~keepApache Then
     Return BadArg(opts, "--user and --keep-apache cannot be combined: a --user install owns its Apache (there is no separate server to keep).")
+
+  -- One source of Apache at most: a ZIP on this machine, or one to download.
+  If opts~apacheZip \== "", opts~zipUrl \== "" Then
+    Return BadArg(opts, "--apache-zip and --zip-url cannot be combined.")
 
   Return opts
 
@@ -562,8 +590,15 @@ BadArg:
 -- sample web -- so it ships, and it is not served. Shipping and serving are
 -- separate decisions; this list only governs the second. CLAUDE.md is guidance
 -- of the same kind, for the repository.
+--
+-- .git, .github and .gitignore are there for the same reason as
+-- .gitattributes: an install run from a git clone must not serve the
+-- repository's history or its workflows. build is where install/windows/
+-- build.sh leaves the Windows installer.
 ::Routine HtdocsExclude Public
-  Return "install tests docbook pack.rex .gitattributes agents.md CLAUDE.md"
+  Return "install tests docbook pack.rex build"   -
+         ".git .github .gitattributes .gitignore" -
+         "agents.md CLAUDE.md"
 
 -- Is this basename a packaging artefact that must never reach htdocs? These
 -- are the same extensions pack.rex excludes from the archive it builds

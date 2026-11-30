@@ -1,0 +1,103 @@
+# The Windows installer (install/windows): built on Linux with NSIS, then
+# installed, checked and uninstalled on Windows, both ways: for the machine
+# (Apache as a Windows service) and for the current user (no service).
+
+name: Windows installer
+
+on:
+  push:
+    paths:
+      - 'install/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'home-page.rex'
+      - 'wrapper.rxl'
+      - '.github/workflows/windows-installer.yml'
+  workflow_dispatch:
+
+env:
+  OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
+  OOREXX_REV: "13704"
+
+jobs:
+  build:
+    name: Build the installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+
+      - name: Build
+        run: sh install/windows/build.sh "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rexxhttp-education-setup
+          path: ${{ runner.temp }}/out/rexxhttp-education-setup.exe
+          if-no-files-found: error
+
+  test:
+    name: Install and uninstall on ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rexxhttp-education-setup
+          path: ${{ runner.temp }}/setup
+
+      # ooRexx is installed as a user would install it, with its own
+      # installer. The steps that follow do NOT get its directory on their
+      # PATH: they run with the environment the job started with, which is
+      # the case of someone who installs ooRexx and then, without logging
+      # out, RexxHTTP for Education.
+      - name: ooRexx, with its installer
+        shell: pwsh
+        run: |
+          curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$env:RUNNER_TEMP\oorexx.exe" "$env:OOREXX_FILES/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64.exe/download"
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\oorexx.exe" -ArgumentList '/S' -Wait -PassThru
+          "ooRexx's installer ended with $($p.ExitCode)"
+          $rexxHome = [Environment]::GetEnvironmentVariable('REXX_HOME', 'Machine')
+          "REXX_HOME (machine): $rexxHome"
+          if (-not $rexxHome) { echo "::error title=ooRexx::REXX_HOME is not set after the installation"; exit 1 }
+          & "$rexxHome\rexx.exe" -v | Select-Object -First 1
+
+      - name: What the machine has
+        shell: pwsh
+        run: |
+          $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64' -ErrorAction SilentlyContinue
+          $vcText = "Visual C++ runtime: $($vc.Major).$($vc.Minor).$($vc.Bld) (Installed=$($vc.Installed))"
+          $busy = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 80, 8080 } | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" } | Sort-Object -Unique) -join ', '
+          $onPath = [bool] (Get-Command rexx.exe -ErrorAction SilentlyContinue)
+          $vcText; "Listening on 80 or 8080: $busy"; "rexx.exe on this step's PATH: $onPath"
+          # The installer wants a machine with no Apache: the runner's image
+          # carries one, registered as a service. Take the service away.
+          $services = @(Get-CimInstance Win32_Service | Where-Object { $_.PathName -match 'httpd\.exe' })
+          $had = ($services | ForEach-Object { "$($_.Name) [$($_.State)] $($_.PathName)" }) -join '; '
+          foreach ($s in $services) { sc.exe stop $s.Name | Out-Null; sc.exe delete $s.Name | Out-Null }
+          Get-Process httpd -ErrorAction SilentlyContinue | Stop-Process -Force
+          "Apache services of the image, removed: $had"
+          echo "::notice title=${{ matrix.os }}::$vcText. Listening on 80 or 8080: [$busy]. rexx.exe on the PATH of the steps: $onPath. Apache services of the image: [$had]"
+
+      - name: For the machine (Apache as a service)
+        shell: pwsh
+        run: |
+          & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode service
+          exit $LASTEXITCODE
+
+      - name: For the current user, in a path with blanks
+        if: always()
+        shell: pwsh
+        run: |
+          & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode user -Root "$env:USERPROFILE\My Web Server\Apache24"
+          exit $LASTEXITCODE

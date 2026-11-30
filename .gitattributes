@@ -2,3 +2,7 @@
 *.testGroup linguist-language=REXX
 *.CLS       linguist-language=REXX
 *.frm       linguist-language=REXX
+
+# Not part of the package that is downloaded (git archive leaves them out).
+.github    export-ignore
+.gitignore export-ignore

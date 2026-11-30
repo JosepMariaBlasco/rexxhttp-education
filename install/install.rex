@@ -16,7 +16,8 @@
 /* os-specific installation details, and readme.md for the user's view.       */
 /*                                                                            */
 /* Usage:                                                                     */
-/*   rexx install [--yes] [--zip-url URL] [--root PATH] [--port N] [--user]   */
+/*   rexx install [--yes] [--port N] [--user] [--root PATH]                   */
+/*                [--apache-zip PATH | --zip-url URL]                         */
 /*                                                                            */
 /* The options are described in the Help resource below (install --help).     */
 /*                                                                            */
@@ -25,6 +26,7 @@
 /* Date     Version Details                                                   */
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version                                             */
+/* 20261130    1.1  Windows: --apache-zip, --port auto                        */
 /*                                                                            */
 /******************************************************************************/
 
@@ -93,19 +95,29 @@ Help:
 install - Installer for RexxHTTP for Education
 
 Usage:
-  rexx install [--yes] [--zip-url URL] [--root PATH] [--port N] [--user]
+  rexx install [--yes] [--port N] [--user] [--root PATH]
+               [--apache-zip PATH | --zip-url URL]
 
   --yes         Assume "yes" to every prompt (non-interactive).
-  --zip-url U   Override the Apache Lounge ZIP URL (e.g. a newer build)
-                (Windows only).
-  --root P      Server root (default C:\Apache24) (Windows only).
   --port N      Have Apache listen on port N instead of the platform default
                 (80 on Windows/Linux, 8080 on macOS). Install only.
-  --user        Windows only: a user-level install under %USERPROFILE%\Apache24
-                with no Windows service and no elevation, for machines where
-                you are not an administrator. Apache runs in its own window
-                (a start.cmd launcher is planted in the server root); it does
-                not start automatically with Windows.
+                Windows only: "--port auto" takes 80 if it is free, or else
+                the first free port of 8080 to 8089.
+
+Windows only (on Windows, the graphical installer of RexxHTTP for Education
+does all of this for you; this script is what it runs):
+
+  --apache-zip P  The Apache to install: an Apache Lounge Win64 ZIP that is
+                already on this machine.
+  --zip-url U   The Apache to install: the address of an Apache Lounge Win64
+                ZIP to download. One of --apache-zip and --zip-url is needed.
+  --root P      Server root (default C:\Apache24).
+  --user        A user-level install under %USERPROFILE%\Apache24 with no
+                Windows service and no elevation, for machines where you are
+                not an administrator. Apache runs in a window of its own,
+                answers on this machine only (127.0.0.1) and does not start
+                with Windows; start.cmd, stop.cmd and open.cmd, in the server
+                root, start it, stop it and open the site.
 
 ::END
 
