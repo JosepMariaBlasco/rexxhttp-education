@@ -91,7 +91,8 @@
   Expose title
 
   Use Strict Arg substitutions = (.Array~new)
- substitutions = .Validate~requestClassType("substitutions", substitutions, .Array)
+  substitutions = .Validate~requestClassType( -
+    "substitutions", substitutions, .Array)
 
   body = self~page.Body
   Loop Counter c sub Over substitutions
@@ -175,7 +176,7 @@
     style = style~left(style~length - 4)         -- drop trailing ".css"
     names~append(style)
   End
-  names~sort                                     -- alphabetical == current order
+  names~sort                                   -- alphabetical == current order
 
   links   = .MutableBuffer~new
   options = .MutableBuffer~new
@@ -184,7 +185,8 @@
     -- "dark" is the default: eager link (no media guard), selected option.
     If style == "dark" Then media = ""
                         Else media = ' media="not all"'
-    link = '  <link rel="stylesheet" href="'href'"'media' data-rexx-style="'style'">'
+    link = '  <link rel="stylesheet" href="'href'"'media || -
+           ' data-rexx-style="'style'">'
     links~append(link, .EndOfLine)
 
     If style == "dark" Then sel = " selected"
@@ -217,7 +219,8 @@
         <p class="lema">Serving web content with Rexx</p>
       </div>
       <div class="code-style-bar" hidden>
-        <label class="code-style-bar__label" for="rexx-style-chooser">Code style</label>
+        <label class="code-style-bar__label"
+               for="rexx-style-chooser">Code style</label>
         <select id="rexx-style-chooser" class="code-style-bar__select">
 %styleoptions%
         </select>
@@ -264,9 +267,17 @@ Found:
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <a href="%home%">RexxHTTP for Education</a> &mdash; served by <a href="https://rexx.epbcn.com/rexxhttp/">RexxHTTP</a>, a rexxlet processor for ooRexx. <a href="%home%book/index.html">Documentation</a>. <a href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">Download</a>.
+      <a href="%home%">RexxHTTP for Education</a> &mdash; served by
+      <a href="https://rexx.epbcn.com/rexxhttp/">RexxHTTP</a>, a rexxlet
+      processor for ooRexx.
+      <a href="%home%book/index.html">Documentation</a>.
+      <a
+  href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip"
+      >Download</a>.
       <br>
-      Copyright &copy; <a href="https://rexx.epbcn.com/josep-maria-blasco/">Josep Maria Blasco</a>, 2006-%year%.
+      Copyright &copy;
+      <a href="https://rexx.epbcn.com/josep-maria-blasco/">Josep Maria
+      Blasco</a>, 2006-%year%.
       Distributed under <a href="%home%LICENSE">the Apache 2.0 license</a>.
     </div>
   </footer>

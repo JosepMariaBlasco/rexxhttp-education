@@ -154,23 +154,27 @@
         If mode \== "install" Then
           Return BadArg(opts, "--zip-url is only valid for install.")
         i = i + 1
-        If i > args~items Then Return BadArg(opts, "Missing value for --zip-url.")
+        If i > args~items Then
+          Return BadArg(opts, "Missing value for --zip-url.")
         opts~zipUrl = args[i]
       End
 
       When "--apache-zip" Then Do
         If \isWindows Then
-          Return BadArg(opts, "--apache-zip can only be specified under Windows.")
+          Return BadArg(opts, -
+            "--apache-zip can only be specified under Windows.")
         If mode \== "install" Then
           Return BadArg(opts, "--apache-zip is only valid for install.")
         i = i + 1
-        If i > args~items Then Return BadArg(opts, "Missing value for --apache-zip.")
+        If i > args~items Then
+          Return BadArg(opts, "Missing value for --apache-zip.")
         opts~apacheZip = args[i]
       End
 
       When "--port" Then Do
         If mode \== "install" Then
-          Return BadArg(opts, "--port is only valid for install; it is not needed to uninstall.")
+          Return BadArg(opts, -
+            "--port is only valid for install; it is not needed to uninstall.")
         i = i + 1
         If i > args~items Then Return BadArg(opts, "Missing value for --port.")
         value = args[i]
@@ -178,7 +182,8 @@
         -- Windows installer knows how, so it is refused elsewhere.
         If value~caselessEquals("auto") Then Do
           If \isWindows Then
-            Return BadArg(opts, "--port auto can only be specified under Windows.")
+            Return BadArg(opts, -
+              "--port auto can only be specified under Windows.")
           opts~port = "auto"
           i = i + 1
           Iterate
@@ -189,7 +194,8 @@
         If \value~dataType("W") Then
           Return BadArg(opts, "--port must be a whole number (got '"value"').")
         If value < 1 | value > 65535 Then
-          Return BadArg(opts, "--port must be between 1 and 65535 (got "value").")
+          Return BadArg(opts, -
+            "--port must be between 1 and 65535 (got "value").")
         opts~port = value
       End
 
@@ -211,7 +217,9 @@
   -- pre-existing server to keep -- the two options are contradictory. Reject
   -- the combination rather than half-dismantle the user's private Apache.
   If opts~user, opts~keepApache Then
-    Return BadArg(opts, "--user and --keep-apache cannot be combined: a --user install owns its Apache (there is no separate server to keep).")
+    Return BadArg(opts, -
+      "--user and --keep-apache cannot be combined: a --user install owns" -
+      "its Apache (there is no separate server to keep).")
 
   -- One source of Apache at most: a ZIP on this machine, or one to download.
   If opts~apacheZip \== "", opts~zipUrl \== "" Then
@@ -247,7 +255,8 @@ BadArg:
 ::Routine MakeTempFile Public
   Use Strict Arg prefix
   out = .Array~new
-  Address System "mktemp" '"/tmp/'prefix'.XXXXXXXX"' With Output Using (out) Error Stem Discard.
+  Address System "mktemp" '"/tmp/'prefix'.XXXXXXXX"' -
+    With Output Using (out) Error Stem Discard.
   If RC \== 0 Then Return ""
   If out~items == 0 Then Return ""
   Return out[1]~strip
@@ -316,7 +325,8 @@ BadArg:
 /******************************************************************************/
 ::Routine PortBusyMsg Public
   Use Strict Arg port
-  Return "Port" port "is busy. You can install on another port with: install --port NNNN"
+  Return "Port" port "is busy. You can install on another port with:" -
+         "install --port NNNN"
 
 /******************************************************************************/
 /* RewriteListen: given an Apache "Listen ..." directive line and a port,     */
@@ -673,7 +683,8 @@ BadArg:
   -- named exclusions (HtdocsExclude) plus any packaging artefact by extension.
   roots = .Array~new
   entries = .File~new(srcRoot)~listFiles
-  If entries == .nil Then Return planted   -- srcRoot unreadable: nothing to plant
+  -- srcRoot unreadable: nothing to plant
+  If entries == .nil Then Return planted
   Do entry Over entries
     If exclude~hasItem(entry~name) Then Iterate
     If IsPackagingArtifact(entry~name) Then Iterate

@@ -32,14 +32,22 @@
   -- Each pair is (directory, link title). The titles follow the naming
   -- scheme that makes explicit what every example returns.
   Loop pair Over -
-    ("hello-world-plain",         'Greeting the world &mdash; returning plain text'),                -
-    ("hello-world-html",          'Greeting the world &mdash; returning HTML'),                      -
-    ("hello-world-unicode-plain", 'Greeting the world with Unicode &mdash; returning plain text'),   -
-    ("hello-world-unicode-html",  'Greeting the world with Unicode &mdash; returning HTML'),         -
-    ("simple-form-html",          'Reading a HTML GET form'),                                        -
-    ("simple-cookie-html",        'Setting, reading and resetting a cookie'),                        -
-    ("aggregate-json",            'Fetching and merging JSON from the web &mdash; returning JSON'),  -
-    ("aggregate-html",            'Fetching and merging JSON from the web &mdash; returning HTML')
+    ("hello-world-plain",                                                  -
+      'Greeting the world &mdash; returning plain text'),                  -
+    ("hello-world-html",                                                   -
+      'Greeting the world &mdash; returning HTML'),                        -
+    ("hello-world-unicode-plain",                                          -
+      'Greeting the world with Unicode &mdash; returning plain text'),     -
+    ("hello-world-unicode-html",                                           -
+      'Greeting the world with Unicode &mdash; returning HTML'),           -
+    ("simple-form-html",                                                   -
+      'Reading a HTML GET form'),                                          -
+    ("simple-cookie-html",                                                 -
+      'Setting, reading and resetting a cookie'),                          -
+    ("aggregate-json",                                                     -
+      'Fetching and merging JSON from the web &mdash; returning JSON'),    -
+    ("aggregate-html",                                                     -
+      'Fetching and merging JSON from the web &mdash; returning HTML')
 
     directory  = pair[1]
     linkTitle  = pair[2]
@@ -77,6 +85,7 @@
     </ol>
 
     <p>
-    You can also have a look at <a href="examples-index.rex">the rexxlet that produces this page</a>.
+    You can also have a look at
+    <a href="examples-index.rex">the rexxlet that produces this page</a>.
     </p>
 ::END

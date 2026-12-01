@@ -111,8 +111,9 @@
   Address System "rexx -v > /dev/null 2>&1"
   If RC \== 0 Then Do
     Say "  ERROR: ooRexx is not installed or not in PATH."
-    Say "  RexxHTTP needs ooRexx 5.3.0 r13704 or later. Install it first, from the"
-    Say "  Open Object Rexx project: https://sourceforge.net/projects/oorexx/"
+    Say "  RexxHTTP needs ooRexx 5.3.0 r13704 or later. Install it first, from"
+    Say "  the Open Object Rexx project:"
+    Say "  https://sourceforge.net/projects/oorexx/"
     Return 1
   End
   Say "  OK."
@@ -133,9 +134,10 @@
     If apacheBin  Then Say "        (found the apache2/apachectl binary)"
     If apacheConf Then Say "        (found the /etc/apache2 configuration tree)"
     Say
-    Say "  This first version of the installer only operates on a clean machine:"
-    Say "  it installs Apache itself and will not touch a server that is already"
-    Say "  here, to avoid disturbing a setup made for something else."
+    Say "  This first version of the installer only operates on a clean"
+    Say "  machine: it installs Apache itself and will not touch a server"
+    Say "  that is already here, to avoid disturbing a setup made for"
+    Say "  something else."
     Say
     Say "  Nothing was changed. To install RexxHTTP onto this existing Apache,"
     Say "  follow the recipe in the manual's Installation chapter by hand."
@@ -151,7 +153,8 @@
   -- [::]:80. The port is 80 by default or whatever --port set; if it is busy we
   -- stop and point at the --port way out.
   portInUse = .Array~new
-  Address System "ss -ltn 2>/dev/null" With Output Using (portInUse) Error Using (.Array~new)
+  Address System "ss -ltn 2>/dev/null" -
+    With Output Using (portInUse) Error Using (.Array~new)
   Do line Over portInUse
     If \line~word(1)~caselessEquals("LISTEN") Then Iterate
     localAddr = line~word(4)
@@ -190,7 +193,8 @@
 
   Say
   Say "Installing Apache..."
-  Address System "sudo apt-get update -qq && sudo apt-get install -y -qq apache2 2>&1"
+  Address System "sudo apt-get update -qq &&" -
+                 "sudo apt-get install -y -qq apache2 2>&1"
   If RC \== 0 Then Do
     Say "  ERROR: Failed to install apache2."
     Return 1
@@ -244,7 +248,8 @@
   -- Splice in the install-time SetEnv lines (see the %SETENV% marker in the
   -- ::Resource); RexxHTTPSetEnvLines documents which variables are emitted.
   -- docRoot is the installation root the whole package was planted under.
-  conf = conf~changeStr("%SETENV%", RexxHTTPSetEnvLines(docRoot, "    ")~strip("T", .endOfLine))
+  setEnv = RexxHTTPSetEnvLines(docRoot, "    ")~strip("T", .endOfLine)
+  conf = conf~changeStr("%SETENV%", setEnv)
   Call Stream tmpConf, "C", "Open Write Replace"
   Call CharOut tmpConf, conf
   Call Stream tmpConf, "C", "Close"
@@ -362,7 +367,8 @@
   installDir = .File~new(.Context~package~name)~parentFile~absolutePath
   Address System "sudo mkdir -p" mgmtDir
   Do f Over ManagementFiles()~makeArray(" ")
-    Address System "sudo cp" '"'installDir || sep || f'"' '"'mgmtDir || "/" || f'"'
+    Address System "sudo cp" '"'installDir || sep || f'"' -
+                             '"'mgmtDir || "/" || f'"'
     If RC \== 0 Then Do
       Say "  WARNING: could not copy" f "to" mgmtDir"."
       Say "  The install itself is fine, but 'rexx uninstall' will not be"
@@ -381,10 +387,12 @@
   -- there is nothing for the uninstall to restore in ports.conf.
   If port == 80 Then manifestPort = ""
                 Else manifestPort = port
-  Call WriteManifest tmpManifest, "", manifestPort   -- Linux: no serverRoot to record
+  -- Linux: no serverRoot to record
+  Call WriteManifest tmpManifest, "", manifestPort
   -- install -m 644, not cp: we create this file, and cp would carry over the
   -- temp file's 600. The manifest is read back by the uninstall.
-  Address System "sudo install -m 644" tmpManifest '"'ManifestPath("Linux", mgmtDir)'"'
+  Address System "sudo install -m 644" tmpManifest -
+    '"'ManifestPath("Linux", mgmtDir)'"'
   Address System "rm -f" tmpManifest
 
   -- The htdocs manifest: the list of files planted in the document root under
@@ -397,7 +405,8 @@
     Return 1
   End
   Call WriteHtdocsManifest tmpHtdocs, planted
-  Address System "sudo install -m 644" tmpHtdocs '"'HtdocsManifestPath("Linux", mgmtDir)'"'
+  Address System "sudo install -m 644" tmpHtdocs -
+    '"'HtdocsManifestPath("Linux", mgmtDir)'"'
   Address System "rm -f" tmpHtdocs
   Say "  OK."
 
@@ -675,11 +684,12 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
 
 <Directory "/var/www/html">
     DirectoryIndex wrapper.rxl index.rxl readme.md
-    # Route every *.md through the Markdown renderer at /bin/markdown.rxl: it turns
-    # the file into a styled HTML page (via pandoc when present), or serves
-    # it verbatim as UTF-8 text when pandoc is absent. Visiting the rexxlet
-    # directly (/bin/markdown.rxl) shows its own source. The Action target
-    # must name the rexxlet explicitly: Apache does not apply DirectoryIndex.
+    # Route every *.md through the Markdown renderer at /bin/markdown.rxl: it
+    # turns the file into a styled HTML page (via pandoc when present), or
+    # serves it verbatim as UTF-8 text when pandoc is absent. Visiting the
+    # rexxlet directly (/bin/markdown.rxl) shows its own source. The Action
+    # target must name the rexxlet explicitly: Apache does not apply
+    # DirectoryIndex.
     Action markdown /bin/markdown.rxl
     AddHandler markdown .md
     # The AddType/AddCharset below is the static fallback: if the renderer is

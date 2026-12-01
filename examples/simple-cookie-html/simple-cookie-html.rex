@@ -43,7 +43,8 @@ Return
 
 PrintForm:
   Say '    <form method="get">'
-  Say '      <label>Please enter your name: <input type="text" name="name"></label>'
+  Say '      <label>Please enter your name:'
+  Say '        <input type="text" name="name"></label>'
   Say '      <button type="submit">Remember me</button>'
   Say '    </form>'
 Return

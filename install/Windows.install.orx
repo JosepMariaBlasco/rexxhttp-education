@@ -166,8 +166,8 @@
   Say "Checking ooRexx..."
   If SysCmd("rexx -v >nul 2>&1") \== 0 Then Do
     Say "  ERROR: ooRexx is not installed or not in PATH."
-    Say "  RexxHTTP needs ooRexx 5.3.0 r13704 or later, from the Open Object Rexx"
-    Say "  project: https://sourceforge.net/projects/oorexx/"
+    Say "  RexxHTTP needs ooRexx 5.3.0 r13704 or later, from the Open Object"
+    Say "  Rexx project: https://sourceforge.net/projects/oorexx/"
     Return 1
   End
   Say "  OK."
@@ -209,12 +209,14 @@
 
   If \userMode Then Do
     -- Probe 1: any httpd.exe process alive (Apache under any name or path).
-    If CmdOutputHas('tasklist /FI "IMAGENAME eq httpd.exe" /NH', "httpd.exe") Then Do
+    probe = 'tasklist /FI "IMAGENAME eq httpd.exe" /NH'
+    If CmdOutputHas(probe, "httpd.exe") Then Do
       Say
       Say "  STOP: an Apache process (httpd.exe) is already running."
-      Say "  This installer sets up its own Apache and will not disturb one that"
-      Say "  is already there -- XAMPP, WampServer, a manual install, whatever it"
-      Say "  may be. Stop that Apache (or use the machine it is not on) and re-run."
+      Say "  This installer sets up its own Apache and will not disturb one"
+      Say "  that is already there -- XAMPP, WampServer, a manual install,"
+      Say "  whatever it may be. Stop that Apache (or use the machine it is not"
+      Say "  on) and re-run."
       Say "  Nothing was changed."
       Return 1
     End
@@ -228,13 +230,15 @@
     -- stopped) and we look for an httpd.exe among them. Changing the port would
     -- NOT help here -- the clash is over the service, not the port -- so we
     -- send the user to a manual setup rather than suggesting --port.
-    If CmdOutputHas("reg query ""HKLM\SYSTEM\CurrentControlSet\Services"" /s /v ImagePath", "httpd.exe") Then Do
+    probe = "reg query ""HKLM\SYSTEM\CurrentControlSet\Services""" -
+            "/s /v ImagePath"
+    If CmdOutputHas(probe, "httpd.exe") Then Do
       Say
       Say "  STOP: an Apache is already registered as a Windows service."
       Say "  This installer registers its own Apache service, which would clash"
-      Say "  with the one already there. --port will not help: the conflict is the"
-      Say "  service, not the port. Remove that Apache service (or use a machine"
-      Say "  without one) and re-run, or set RexxHTTP up by hand."
+      Say "  with the one already there. --port will not help: the conflict is"
+      Say "  the service, not the port. Remove that Apache service (or use a"
+      Say "  machine without one) and re-run, or set RexxHTTP up by hand."
       Say "  Nothing was changed."
       Return 1
     End
@@ -424,7 +428,8 @@
   -- reads it, and loadPackage accepts "/" on Windows too. .endOfLine is CRLF
   -- here, so strip the trailing one the routine adds, matching the fragment's
   -- CRLF.
-  frag = frag~changeStr("%SETENV%", RexxHTTPSetEnvLines(fwdRoot, "    ")~strip("T", .endOfLine))
+  setEnv = RexxHTTPSetEnvLines(fwdRoot, "    ")~strip("T", .endOfLine)
+  frag = frag~changeStr("%SETENV%", setEnv)
   -- The fragment ships "ServerName localhost"; when we are on a non-default
   -- port, name the server with it (ServerName localhost:NNNN) so redirects and
   -- self-references use the right port.
@@ -436,7 +441,8 @@
   -- Append a single Include line to httpd.conf (additive, reversible).
   Say "Adding Include to httpd.conf..."
   Call LineOut confFile, ""
-  Call LineOut confFile, "# RexxHTTP: enable the cgi/actions modules and the handler."
+  Call LineOut confFile, -
+    "# RexxHTTP: enable the cgi/actions modules and the handler."
   Call LineOut confFile, "Include conf/extra/rexxhttp.conf"
   Call Stream confFile, "C", "Close"
   Say "  OK."
@@ -525,7 +531,8 @@
     -- quoted exe path as the title and fail.
     cmd~lineout("@echo off")
     cmd~lineout("rem Start RexxHTTP's Apache (user-level install, no service).")
-    cmd~lineout("rem A minimized window opens; close it, or run stop.cmd, to stop the server.")
+    cmd~lineout("rem A minimized window opens; close it," -
+                "or run stop.cmd, to stop the server.")
     -- /d: Apache starts in its own server root, whatever directory the
     -- launcher was run from, so that it keeps no other directory in use.
     cmd~lineout('start "'ApacheWindowTitle()'" /min /d "'serverRoot'"' -
@@ -547,7 +554,8 @@
     cmd = .Stream~new(openCmd)
     cmd~open("write replace")
     cmd~lineout("@echo off")
-    cmd~lineout("rem Open the RexxHTTP for Education site, starting Apache if needed.")
+    cmd~lineout("rem Open the RexxHTTP for Education site," -
+                "starting Apache if needed.")
     cmd~lineout(IsApacheRunningCommand(apacheBin))
     cmd~lineout("if errorlevel 1 (")
     cmd~lineout('  call "'startCmd'"')
@@ -640,7 +648,8 @@
       -- "" and no PORT key is written.
       If port == 80 Then manifestPort = ""
                     Else manifestPort = port
-      Call WriteManifest ManifestPath("Windows", mgmtDir), serverRoot, manifestPort
+      Call WriteManifest ManifestPath("Windows", mgmtDir), serverRoot, -
+                         manifestPort
       -- The htdocs manifest: the files planted in htdocs under the exclusion
       -- model, so the uninstall retires exactly those and leaves operator files
       -- untouched. It lives beside the main manifest in the management
@@ -667,7 +676,9 @@
       cmd~lineout("@echo off")
       cmd~lineout("cd /d C:\")
       cmd~lineout("rexx """mgmtDir"\uninstall.rex"" %*")
-      cmd~lineout("start """" /b cmd /c ""timeout /t 1 /nobreak >nul & del ""%~f0"" >nul 2>&1 & rmdir """mgmtDir""" >nul 2>&1""")
+      cmd~lineout("start """" /b cmd /c ""timeout /t 1 /nobreak >nul" -
+                  "& del ""%~f0"" >nul 2>&1" -
+                  "& rmdir """mgmtDir""" >nul 2>&1""")
       cmd~close
     End
     Say "  OK."
@@ -713,8 +724,8 @@
       Say
       Say "   """startCmd""""
       Say
-      Say " It opens Apache in a minimized window of its own and returns to your"
-      Say " prompt. Closing that window stops the server, and so does:"
+      Say " It opens Apache in a minimized window of its own and returns to"
+      Say " your prompt. Closing that window stops the server, and so does:"
       Say
       Say "   """stopCmd""""
       Say
@@ -732,7 +743,8 @@
       Say
       Say " To uninstall later, open an elevated console and run:"
       Say
-      Say "   """ || ManagementDir("Windows", serverRoot) || "\rexxhttp-uninstall.cmd"""
+      Say "   """ || ManagementDir("Windows", serverRoot) || -
+          "\rexxhttp-uninstall.cmd"""
       Say
       Say " (add --keep-apache to remove only RexxHTTP and leave Apache.)"
       Say
@@ -793,7 +805,8 @@ Uninstall: Procedure
     If manRoot \== "" Then serverRoot = manRoot
     -- The port the install recorded, if it changed it from 80. Empty means the
     -- install used the default, so there is no Listen to restore.
-    manifestPort = ReadManifestPort(ManifestPath("Windows", scriptDir~absolutePath))
+    manifestFile = ManifestPath("Windows", scriptDir~absolutePath)
+    manifestPort = ReadManifestPort(manifestFile)
     apacheBin = serverRoot"\bin\httpd.exe"
     cgiBinDir = serverRoot"\cgi-bin"
     confFile  = serverRoot"\conf\httpd.conf"
@@ -1044,7 +1057,8 @@ HasVCRedist:
 ListeningPorts: Procedure
   ports = .Set~new
   net = .Array~new
-  Address System "netstat -ano -p tcp" With Output Using (net) Error Using (.Array~new)
+  Address System "netstat -ano -p tcp" -
+    With Output Using (net) Error Using (.Array~new)
   Do line Over net
     If \line~caselessContains("LISTENING") Then Iterate
     Parse Var line . localAddr .
@@ -1184,11 +1198,12 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
 
 <Directory "%docRoot%">
     DirectoryIndex wrapper.rxl index.rxl readme.md
-    # Route every *.md through the Markdown renderer at /bin/markdown.rxl: it turns
-    # the file into a styled HTML page (via pandoc when present), or serves
-    # it verbatim as UTF-8 text when pandoc is absent. Visiting the rexxlet
-    # directly (/bin/markdown.rxl) shows its own source. The Action target
-    # must name the rexxlet explicitly: Apache does not apply DirectoryIndex.
+    # Route every *.md through the Markdown renderer at /bin/markdown.rxl: it
+    # turns the file into a styled HTML page (via pandoc when present), or
+    # serves it verbatim as UTF-8 text when pandoc is absent. Visiting the
+    # rexxlet directly (/bin/markdown.rxl) shows its own source. The Action
+    # target must name the rexxlet explicitly: Apache does not apply
+    # DirectoryIndex.
     Action markdown /bin/markdown.rxl
     AddHandler markdown .md
     # The AddType/AddCharset below is the static fallback: if the renderer is

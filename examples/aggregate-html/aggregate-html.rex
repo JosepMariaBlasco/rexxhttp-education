@@ -10,8 +10,8 @@ Say '    <h1>Two posts, fetched and merged</h1>'
 Say '    <p>This rexxlet fetches two sample posts from the public'
 Say '       <a href="https://jsonplaceholder.typicode.com/">JSONPlaceholder</a>'
 Say '       API, parses their JSON, and shows them below. The placeholder text'
-Say '       is theirs &mdash; what this example demonstrates is a rexxlet reaching'
-Say '       out to the network and composing the results.</p>'
+Say '       is theirs &mdash; what this example demonstrates is a rexxlet'
+Say '       reaching out to the network and composing the results.</p>'
 
 Base = "https://jsonplaceholder.typicode.com/posts/"
 
@@ -21,7 +21,8 @@ Do id = 1 To 2
     Say '    <p>Could not load post 'id'.</p>'
   Else Do
     Say '    <article>'
-    Say '      <h2>#'.response~encodeHTML(post["id"])' &mdash; '.response~encodeHTML(post["title"])'</h2>'
+    Say '      <h2>#'.response~encodeHTML(post["id"]) || -
+        ' &mdash; '.response~encodeHTML(post["title"])'</h2>'
     Say '      <p>'.response~encodeHTML(post["body"])'</p>'
     Say '    </article>'
   End
@@ -56,7 +57,8 @@ FetchJSON: Procedure
   -- being absent or the fetch failing.
   savedTrace = Trace("Off")
   Do
-    Address Command "curl -sf --connect-timeout 5 --max-time 15" url With Output Stem lines. Error Stem discard.
+    Address Command "curl -sf --connect-timeout 5 --max-time 15" url -
+      With Output Stem lines. Error Stem discard.
   Finally
     Call Trace savedTrace
   End

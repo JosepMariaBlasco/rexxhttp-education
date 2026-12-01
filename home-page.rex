@@ -104,7 +104,8 @@
     </div>
 
     <p class="muted text-center">Want your own copy? <a
-      href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">Download
-      RexxHTTP for Education</a> (zip) from
-      <a href="https://rexx.epbcn.com/rexxhttp-education/">rexx.epbcn.com/rexxhttp-education</a>.</p>
+  href="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip"
+      >Download RexxHTTP for Education</a> (zip) from
+      <a href="https://rexx.epbcn.com/rexxhttp-education/"
+        >rexx.epbcn.com/rexxhttp-education</a>.</p>
 ::END

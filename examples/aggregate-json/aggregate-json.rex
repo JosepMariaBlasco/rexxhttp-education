@@ -41,7 +41,8 @@ FetchJSON: Procedure
   -- being absent or the fetch failing.
   savedTrace = Trace("Off")
   Do
-    Address Command "curl -sf --connect-timeout 5 --max-time 15" url With Output Stem lines. Error Stem discard.
+    Address Command "curl -sf --connect-timeout 5 --max-time 15" url -
+      With Output Stem lines. Error Stem discard.
   Finally
     Call Trace savedTrace
   End
