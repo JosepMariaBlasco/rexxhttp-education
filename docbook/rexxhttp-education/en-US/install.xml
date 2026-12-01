@@ -33,10 +33,11 @@
 <indexterm><primary>rexxlet processor</primary></indexterm>
 
 <para>RexxHTTP runs as a CGI program under Apache, and RexxHTTP for Education
-comes with an installer that sets up both in one command. In the simple case
-there is nothing to decide: run the installer and answer yes. It installs
-Apache, deploys RexxHTTP, and leaves a complete site that you can open in a
-browser and explore, welcome page and worked examples included.</para>
+comes with an installer that sets up both. In the simple case there is nothing
+to decide: run the installer and answer yes. It installs Apache, deploys
+RexxHTTP, and leaves a complete site that you can open in a browser and
+explore, welcome page and worked examples included. On Windows the installer
+is a program with windows and buttons; on Linux and macOS it is a command.</para>
 
 <para>The installer is written for a machine where Apache is not yet set up.
 If the machine already runs Apache, or if you want to place each piece
@@ -54,22 +55,120 @@ them before it changes anything:</para>
 <listitem><para>&Rexx; 5.3.0 r13704 or later. The installer does not install
 it; it is obtained from the Open Object Rexx project, at
 <ulink url="https://sourceforge.net/projects/oorexx/">https://sourceforge.net/projects/oorexx/</ulink>.</para></listitem>
-<listitem><para>The <command>curl</command> command, which Windows 10 and 11,
-macOS and most Linux systems already have.</para></listitem>
-<listitem><para>On <emphasis role="bold">Windows</emphasis>, the Visual C++
-Redistributable (x64), which Apache needs to run. If it is missing, the
-installer stops and gives the address to download it from.</para></listitem>
+<listitem><para>On <emphasis role="bold">Windows</emphasis>, a 64-bit
+Windows 10 or 11, and the Microsoft Visual C++ runtime (x64), which Apache
+needs to run. Most machines have the runtime already; if yours does not, the
+installer offers to download it from Microsoft and install
+it.</para></listitem>
+<listitem><para>On <emphasis role="bold">Linux</emphasis> and
+<emphasis role="bold">macOS</emphasis>, the <command>curl</command> command,
+which macOS and most Linux systems already have.</para></listitem>
 <listitem><para>On <emphasis role="bold">macOS</emphasis>,
 <application>Homebrew</application>.</para></listitem>
 </itemizedlist>
 
-<para>The package itself is a ZIP file, at
+<para>What to download depends on the system. For Windows it is one file, the
+installer, which carries the package and an Apache of its own:
+<ulink url="https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education-setup.exe">https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education-setup.exe</ulink>.
+For Linux and macOS it is the package itself, a ZIP file, at
 <ulink url="https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip">https://rexx.epbcn.com/rexxhttp-education/rexxhttp-education-latest.zip</ulink>.
 Download it and unpack it anywhere.</para>
 </section>
 
-<section id="install-installer"><title>The Automated Installer</title>
-<indexterm><primary>installer</primary></indexterm>
+<section id="install-windows"><title>Installing on Windows</title>
+<indexterm><primary>installer</primary><secondary>on Windows</secondary></indexterm>
+<indexterm><primary>Windows</primary></indexterm>
+<indexterm><primary>Windows service</primary></indexterm>
+
+<para>Run <filename>rexxhttp-education-setup.exe</filename>. The installer is
+not signed, so Windows may first say that it does not know who published it,
+and ask whether to run it anyway. From there on it is a matter of pressing
+<guibutton>Next</guibutton>: nothing is changed until you press
+<guibutton>Install</guibutton>.</para>
+
+<para>One of its pages checks the machine. It says which &Rexx; it has found
+and which Visual C++ runtime, and <guibutton>Next</guibutton> becomes available
+when both are in place. If the runtime is missing, a button downloads it from
+Microsoft and installs it (Windows asks for an administrator's permission for
+that). If &Rexx; is missing or too old, a button opens the page it is
+downloaded from; install it, come back to the installer and press
+<guibutton>Check again</guibutton>.</para>
+
+<para>When you press <guibutton>Install</guibutton>, the installer unpacks
+Apache, configures it, deploys RexxHTTP and the sample site, starts Apache and
+asks it for the home page, showing each step as it goes. Its last page offers
+to open the site in your browser. The home page is itself a rexxlet (if it
+appears, the processor is working) and links to the bundled examples.</para>
+
+<para>How you start the installer decides which of two installations you
+get:</para>
+
+<itemizedlist>
+<listitem><para><emphasis role="bold">Started normally</emphasis>, with a
+double click, it installs for you only and needs no administrator rights: the
+case of a student, or of any machine where nobody is going to hand out that
+access. Everything goes into one folder of yours, by default
+<filename>%USERPROFILE%\Apache24</filename>. Nothing is registered as a
+Windows service: Apache runs in a minimized window of its own, only while you
+want it to, and it answers on this computer only (it listens on the address
+<literal>127.0.0.1</literal>), so nothing is offered to the
+network.</para></listitem>
+<listitem><para><emphasis role="bold">Started as an administrator</emphasis>
+(right button, <guimenuitem>Run as administrator</guimenuitem>), it installs
+for the machine, by default into <filename>C:\Apache24</filename>: Apache runs
+as a Windows service, starts with Windows, and listens on every address of
+the machine, as Apache does by default.</para></listitem>
+</itemizedlist>
+
+<para>The first page of the installer says which of the two it is about to
+do.</para>
+
+<para>Apache listens on port 80 when that port is free, and the address of the
+site is then <literal>http://localhost/</literal>. When something else on the
+machine already has port 80, the installer takes the first free port from 8080
+to 8089, and the address carries it: <literal>http://localhost:8080/</literal>,
+say. You need not remember which: the installer adds
+<guimenu>RexxHTTP for Education</guimenu> to the Start menu, with these
+entries:</para>
+
+<itemizedlist>
+<listitem><para><guimenuitem>RexxHTTP for Education</guimenuitem> opens the
+site in the browser. In an installation for you only, it starts Apache first
+when it is not running.</para></listitem>
+<listitem><para><guimenuitem>Start the server</guimenuitem> and
+<guimenuitem>Stop the server</guimenuitem>, in an installation for you only.
+Closing Apache's window stops it too. Apache does not start again by itself
+when Windows restarts: the first entry, or
+<guimenuitem>Start the server</guimenuitem>, starts it.</para></listitem>
+<listitem><para><guimenuitem>The book (PDF)</guimenuitem>, this
+book.</para></listitem>
+<listitem><para><guimenuitem>The pages of the site (htdocs)</guimenuitem>
+opens the folder the site is served from, which is where your own rexxlets
+go.</para></listitem>
+<listitem><para><guimenuitem>Uninstall</guimenuitem>.</para></listitem>
+</itemizedlist>
+
+<para>The same entries are files in the folder Apache was installed into:
+<filename>open.cmd</filename>, <filename>start.cmd</filename> and
+<filename>stop.cmd</filename>, and an Internet shortcut to the site.</para>
+
+<para>The installer can also run unattended, with no windows, from a console
+or a script: <command>rexxhttp-education-setup.exe /S</command>. Three more
+options can follow <literal>/S</literal>: <literal>/USER</literal> installs
+for the current user even when the installer was started as an administrator,
+<literal>/PORT=</literal><replaceable>number</replaceable> names the port, and
+<literal>/D=</literal><replaceable>path</replaceable>, which must come last
+and takes no quotes, says where to install.</para>
+
+<para>The graphical installer is a shell around a Rexx program,
+<filename>install.rex</filename>, the one that installs on Linux and macOS.
+It can be run by hand on Windows too, from the unpacked package and with an
+Apache downloaded separately; the file <filename>install/readme.md</filename>
+of the package says how.</para>
+</section>
+
+<section id="install-installer"><title>Installing on Linux and macOS</title>
+<indexterm><primary>installer</primary><secondary>on Linux and macOS</secondary></indexterm>
 <indexterm><primary>install.rex</primary></indexterm>
 <indexterm><primary>uninstall.rex</primary></indexterm>
 
@@ -84,10 +183,6 @@ already installed, it stops without changing anything. Placing RexxHTTP onto
 an Apache that already exists is done by hand, as &RefBook; explains.</para>
 
 <para>One thing per platform is worth having ready before you start: on
-<emphasis role="bold">Windows</emphasis>, a Command Prompt opened with
-<emphasis role="italic">Run as administrator</emphasis> (or, if you are not an
-administrator of the machine, the <literal>--user</literal> option described
-below); on
 <emphasis role="bold">Linux</emphasis> (Debian, Ubuntu, or WSL), the
 <command>sudo</command> password; on <emphasis role="bold">macOS</emphasis>,
 <application>Homebrew</application> already installed. To install RexxHTTP, go to
@@ -101,47 +196,28 @@ rexx install
 version 5.3.0 r13704 or later, and that the tools it needs are present), then
 shows what it is about to do and asks for confirmation before changing anything.
 When the installation is finished, it prints an address for you to open and
-confirm the result works. On Linux and Windows that is
+confirm the result works. On Linux that is
 <literal>http://localhost/</literal>; on macOS, where the Homebrew Apache serves
 on port 8080 so that it needs no administrator rights, it is
 <literal>http://localhost:8080/</literal>. Opening that address shows the welcome
 page, which is itself a rexxlet (if it appears, the processor is working) and
 links to the bundled examples.</para>
 
-<para>A few options adjust its behaviour: <literal>--yes</literal> answers every
-prompt in advance, for an unattended run; on Windows, <literal>--root</literal>
-sets the server root (the default is <filename>C:\Apache24</filename>),
-<literal>--zip-url</literal> overrides the Apache download, and
-<literal>--user</literal> switches to a non-administrator install, described
-next. On any platform, <literal>--port</literal> changes the port Apache
-listens on, described further below. Running
+<para>Two options adjust its behaviour: <literal>--yes</literal> answers every
+prompt in advance, for an unattended run, and <literal>--port</literal>
+changes the port Apache listens on. Running
 <command>rexx install --help</command> lists them.</para>
 
-<para><literal>--user</literal> answers a different need: installing with no
-administrator rights at all, the case of a student, or any machine where
-nobody is going to hand out that access. Under <literal>--user</literal> the
-default root becomes <filename>%USERPROFILE%\Apache24</filename> rather than
-<filename>C:\Apache24</filename>, still overridable with
-<literal>--root</literal>, and nothing is registered as a Windows
-service. Apache is started instead from a <filename>start.cmd</filename> left
-at the root of the server tree, which opens the server in its own window and
-hands the console back; closing that window stops the server, and unlike a
-service it does not start again on its own after a reboot; reopening
-<filename>start.cmd</filename> does. How to remove a <literal>--user</literal>
-install is covered below, alongside the rest of uninstallation.</para>
-
-<para><literal>--port</literal> changes the port Apache listens on. Unlike the
-options above it applies on every platform. Left alone, the installer uses the
-platform's own default, the same one behind the address it prints to open
-at the end: 80 on Linux and Windows, 8080 on macOS. Passing
-<command>--port</command> with a number from 1 to 65535 puts Apache on that port
-instead, and the closing address is adjusted to match. This matters most when
-the default port is already taken: before it changes anything, the installer
-checks whether the port it means to use is free, and if it is not, it stops and
-suggests trying again with another <literal>--port</literal> rather than
-disturbing whatever already holds it. The uninstaller needs no such option: it restores the original port on its
-own, so <literal>--port</literal>
-is an install-time choice only.</para>
+<para>Left alone, the installer uses the platform's own port, the same one
+behind the address it prints to open at the end: 80 on Linux, 8080 on macOS.
+Passing <command>--port</command> with a number from 1 to 65535 puts Apache on
+that port instead, and the closing address is adjusted to match. This matters
+most when the default port is already taken: before it changes anything, the
+installer checks whether the port it means to use is free, and if it is not,
+it stops and suggests trying again with another <literal>--port</literal>
+rather than disturbing whatever already holds it. The uninstaller needs no
+such option: it restores the original port on its own, so
+<literal>--port</literal> is an install-time choice only.</para>
 </section>
 
 <section id="install-site"><title>What the Installer Leaves</title>
@@ -154,8 +230,10 @@ is an install-time choice only.</para>
 pages from: <filename>/var/www/html</filename> on Linux,
 <filename>var/www</filename> under the Homebrew prefix on macOS (the command
 <command>brew --prefix</command> prints the prefix), and
-<filename>htdocs</filename> under the server root on Windows
-(<filename>C:\Apache24\htdocs</filename> by default). Everything the site
+<filename>htdocs</filename> under the folder Apache was installed into on
+Windows (<filename>%USERPROFILE%\Apache24\htdocs</filename> or
+<filename>C:\Apache24\htdocs</filename> by default; the Start menu has an
+entry that opens it). Everything the site
 serves is there to be read: the home page, the examples, the three utilities
 in <filename>bin</filename> that build the pages, and a copy of the RexxHTTP
 sources in <filename>src</filename>.</para>
@@ -197,8 +275,10 @@ file named <filename>first.rxl</filename> there:</para>
 </programlisting>
 </example>
 
-<para>and open <literal>http://localhost/first.rxl</literal> (on macOS,
-<literal>http://localhost:8080/first.rxl</literal>). The page reads
+<para>and open <literal>http://localhost/first.rxl</literal> (if the
+address of your site has a port in it, as it has on macOS and may have on
+Windows, keep the port: <literal>http://localhost:8080/first.rxl</literal>).
+The page reads
 <computeroutput>Hello, world!</computeroutput>. To have an address with no file
 name in it, make a directory and name the rexxlet
 <filename>index.rxl</filename>: a file <filename>hello/index.rxl</filename>
@@ -217,39 +297,35 @@ rexxlet in a file named <filename>index.rxl</filename>.</para>
 <section id="install-uninstall"><title>Uninstalling</title>
 <indexterm><primary>uninstall.rex</primary></indexterm>
 
-<para>To reverse the installation, a companion uninstaller removes what was put
-in place. The installer leaves it on the system rather than in the unpacked
-package, so it is still there to run once the download is gone. Its home differs
-by platform. On <emphasis role="bold">Linux</emphasis> and
-<emphasis role="bold">macOS</emphasis> it lives in
-<filename>/usr/local/share/rexxhttp</filename>; go there and run:</para>
+<para>On <emphasis role="bold">Windows</emphasis>, choose
+<guimenuitem>Uninstall</guimenuitem> in the Start menu, under
+<guimenu>RexxHTTP for Education</guimenu>, or remove
+<application>RexxHTTP for Education</application> from the list of installed
+apps in Windows's settings. The uninstaller stops Apache and removes it
+together with the folder it was installed into, the Start menu entries and,
+for an installation made as an administrator, the Windows service; for that
+last kind Windows asks for an administrator's permission. The folder goes
+whole, the files you added to the site included: copy first what you want to
+keep.</para>
+
+<para>On <emphasis role="bold">Linux</emphasis> and
+<emphasis role="bold">macOS</emphasis>, a companion uninstaller removes what
+was put in place. The installer leaves it on the system rather than in the
+unpacked package, so it is still there to run once the download is gone. It
+lives in <filename>/usr/local/share/rexxhttp</filename>; go there and
+run:</para>
 
 <programlisting>rexx uninstall</programlisting>
-
-<para>On <emphasis role="bold">Windows</emphasis> the uninstaller lives outside
-the Apache tree, in a per-machine location that stays put no matter where Apache
-itself was installed: by default
-<filename>C:\ProgramData\rexxhttp</filename>. There it takes the form of a
-launcher you run by its full path from an elevated console, by default
-<command>C:\ProgramData\rexxhttp\rexxhttp-uninstall.cmd</command>. You need not
-memorise it: the installer prints the exact path when it finishes. A
-<literal>--user</literal> install is the exception: having never had
-administrator rights to write there, it left no launcher in
-<filename>ProgramData</filename>. Reverse it instead from wherever the
-package was unpacked, with <command>rexx uninstall --user</command> (adding
-<literal>--root</literal> too, if that was overridden at install
-time).</para>
 
 <para>By default the uninstaller is symmetric with the install: it removes
 RexxHTTP and the Apache the installer had added, returning the machine to its
 earlier state. To keep Apache and retire only RexxHTTP (the case where
 RexxHTTP was a guest on a server used for other things too), add
-<literal>--keep-apache</literal>. On Windows this leaves the Apache service
-registered and running, merely reloaded without the RexxHTTP handler; on Linux
-and macOS it likewise leaves the running Apache untouched beyond dropping the
-handler. Either way the uninstaller cleans up after itself completely, with no
-manual step left to the user. What it removes from the site is what the
-installer planted: the files you added yourself stay where they are.</para>
+<literal>--keep-apache</literal>: it leaves the running Apache untouched
+beyond dropping the RexxHTTP handler. Either way the uninstaller cleans up
+after itself completely, with no manual step left to the user. What it removes
+from the site is what the installer planted: the files you added yourself
+stay where they are.</para>
 </section>
 
 <section id="install-highlighter"><title>The Rexx Highlighter</title>

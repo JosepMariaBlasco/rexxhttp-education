@@ -42,9 +42,10 @@ follows the layout of <xref linkend="install-own" xrefstyle="select:title"/>:
 each rexxlet is a file named <filename>index.rxl</filename> in a directory of
 its own in the document root, so the rexxlet in
 <filename>hello/index.rxl</filename> answers at
-<literal>http://localhost/hello/</literal>. On macOS, where the installed
-Apache listens on port 8080, write <literal>localhost:8080</literal> in every
-address.</para>
+<literal>http://localhost/hello/</literal>. If the address of your site
+has a port in it (on macOS, where the installed Apache listens on port 8080,
+and on Windows when port 80 was taken), write it in every address:
+<literal>localhost:8080</literal>.</para>
 
 <para>A rexxlet is an ordinary &Rexx; program. There is no framework class to
 subclass and no entry point to declare: the file <emphasis role="italic">is</emphasis>
