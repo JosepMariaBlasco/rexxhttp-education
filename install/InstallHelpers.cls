@@ -399,13 +399,23 @@ BadArg:
 -- the Apache tree: keeping it out of the server root is what lets a symmetric
 -- uninstall delete C:\Apache24 whole and clean, with no directory left behind
 -- as the console's live cwd. ProgramData is read from the environment, not
--- hard-wired to C:\, because it can sit on another drive. The serverRoot
--- argument is now unused on every platform (Windows no longer hangs off it,
--- Unix never did); it is kept in the signature only to avoid churning callers.
+-- hard-wired to C:\, because it can sit on another drive.
+--
+-- On macOS it lives under the Homebrew prefix, which the second argument
+-- gives: share/rexxhttp there. The installer runs with no sudo, and the
+-- prefix is what the user owns: /usr/local on an Intel Mac, but
+-- /opt/homebrew on Apple silicon, where /usr/local belongs to root and
+-- /usr/local/share need not exist. Without a prefix, /usr/local/share.
+--
+-- On Windows and Linux the second argument is unused.
 ::Routine ManagementDir Public
   Use Strict Arg platform, serverRoot = ""
   Select Case platform
     When "Windows" Then Return Value("ProgramData", , "ENVIRONMENT")"\rexxhttp"
+    When "MacOS"   Then Do
+      If serverRoot \== "" Then Return serverRoot"/share/rexxhttp"
+      Return "/usr/local/share/rexxhttp"
+    End
     Otherwise           Return "/usr/local/share/rexxhttp"
   End
 

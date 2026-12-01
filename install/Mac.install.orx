@@ -45,6 +45,10 @@
 /* Date     Version Details                                                   */
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version.                                            */
+/* 20261201    1.1  cgi-bin, which Homebrew puts inside the document root, is */
+/*                  kept out of the handlers of the site (every page was a    */
+/*                  redirect loop). The uninstaller goes under the Homebrew   */
+/*                  prefix. The smoke test waits for Apache.                  */
 /*                                                                            */
 /******************************************************************************/
 
@@ -251,6 +255,7 @@
   Say "Writing config fragment" extraConf"..."
   frag = .Resources~RexxHTTPConf~makeString("L", "0A"x)
   frag = frag~changeStr("%docRoot%", docRoot)
+  frag = frag~changeStr("%cgiBin%", cgiBinDir)
   -- Splice in the install-time SetEnv lines (RexxHTTPSetEnvLines documents
   -- which variables are emitted). docRoot is the installation root the whole
   -- package was planted under, where src/RexxHTTP.CommonRoutines.cls now lives.
@@ -363,10 +368,10 @@
 -- for uniformity across platforms. No sudo here: Homebrew installs into
 -- prefixes the user owns.
 
-  mgmtDir = ManagementDir("MacOS")
+  mgmtDir = ManagementDir("MacOS", prefix)
   Say "Installing the uninstaller to" mgmtDir"..."
   installDir = .File~new(.Context~package~name)~parentFile~absolutePath
-  Address System "mkdir -p" mgmtDir
+  Address System "mkdir -p" '"'mgmtDir'"'
   Do f Over ManagementFiles()~makeArray(" ")
     Address System "cp" '"'installDir || sep || f'"' '"'mgmtDir || "/" || f'"'
     If RC \== 0 Then Do
@@ -398,13 +403,19 @@
   -- have changed it. Either way the port is explicit in the URL.
   baseUrl = "http://localhost:"port
 
+  -- Apache needs a moment to come up, more on a slow or busy machine, so the
+  -- page is asked for until it answers, for up to twenty seconds.
   Say "Smoke test (curl" baseUrl"/)..."
-  out = .Array~new
-  Address System "curl -s --noproxy localhost" baseUrl"/" -
-    With Output Using (out) Error Using (.Array~new)
-  body = ""
-  Do l Over out
-    body = body || l
+  Do attempt = 1 To 20
+    out = .Array~new
+    Address System "curl -s --noproxy localhost" baseUrl"/" -
+      With Output Using (out) Error Using (.Array~new)
+    body = ""
+    Do l Over out
+      body = body || l
+    End
+    If body~caselessContains("RexxHTTP") Then Leave
+    Call SysSleep 1
   End
 
   Say
@@ -419,6 +430,11 @@
     Say " The welcome page links to a set of example rexxlets you can"
     Say " explore. They are small Rexx programs; follow a link to see"
     Say " each one run."
+    Say
+    Say " To uninstall later:"
+    Say
+    Say "   cd" mgmtDir
+    Say "   rexx uninstall"
     Say
     Say " You can find RexxHTTP for Education and its documentation at:"
     Say "   https://rexx.epbcn.com/rexxhttp-education/"
@@ -525,7 +541,7 @@ Uninstall: Procedure
   -- behaviour that matters on the --keep-apache path. If the manifest is
   -- missing (an install predating the exclusion model), there is nothing to
   -- walk and the step is a no-op. No sudo on Mac (the user owns the prefix).
-  mgmtDir = ManagementDir("MacOS")
+  mgmtDir = ManagementDir("MacOS", prefix)
   planted = ReadHtdocsManifest(HtdocsManifestPath("MacOS", mgmtDir))
   Say "Removing" planted~items "planted files from" docRoot"..."
   Call UnplantHtdocs docRoot, planted, ""
@@ -588,7 +604,7 @@ Uninstall: Procedure
     -- Remove the management directory last: the uninstaller is running
     -- from here, but ooRexx has already tokenised these files into memory,
     -- so deleting them now is safe. This makes the removal complete.
-    Address System "rm -rf" ManagementDir("MacOS")
+    Address System "rm -rf" '"'mgmtDir'"'
     Return 0
   End
 
@@ -608,7 +624,7 @@ Uninstall: Procedure
   Say "============================================================"
 
   -- Remove the management directory last (see note in the keep-apache path).
-  Address System "rm -rf" ManagementDir("MacOS")
+  Address System "rm -rf" '"'mgmtDir'"'
   Return 0
 
 /******************************************************************************/
@@ -710,6 +726,15 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
     # their scope is our document tree, not the whole server (matters on the
     # keep-apache path). With nothing to set, the line vanishes.
 %SETENV%
+</Directory>
+
+# Homebrew puts cgi-bin INSIDE the document root, so everything above would
+# apply to it too: the request for the processor itself, RexxHTTP.rex, would
+# go to the source viewer, which is a rexxlet, which goes to the processor,
+# and so on (Apache gives up after ten internal redirects, with a 500). In
+# cgi-bin a file is a CGI program and nothing else.
+<Directory "%cgiBin%">
+    RemoveHandler .md .rex .rexx .cls .orx .oryx .rxl
 </Directory>
 ::END
 

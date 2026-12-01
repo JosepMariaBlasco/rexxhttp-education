@@ -36,7 +36,7 @@ tailof() { if [ -f "$1" ]; then tail -n "${2:-40}" "$1"; else echo "($1 does not
 prefix=$(brew --prefix)
 root=$prefix/var/www
 errorlog=$prefix/var/log/httpd/error_log
-mgmt=/usr/local/share/rexxhttp
+mgmt=$prefix/share/rexxhttp
 
 echo "=== Installing (Homebrew prefix: $prefix)"
 if [ -n "$port" ]; then
