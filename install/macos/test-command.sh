@@ -59,14 +59,14 @@ install)
   [ "$rc" -eq 0 ];                       check "it ends with 0 (it ended with $rc)" $? "$(tail -40 "$log")"
   ! xattr -r "$home" | grep -q com.apple.quarantine
   check "the quarantine mark is gone" $?
-  grep -q "export PATH=$home/bin:" "$HOME/.zshrc" 2>/dev/null
+  grep -q -i "export PATH=$home/bin:" "$HOME/.zshrc" 2>/dev/null
   check "~/.zshrc puts ooRexx on the PATH" $? "$(cat "$HOME/.zshrc" 2>&1 | tail -5)"
   curl -s --max-time 30 --noproxy localhost http://localhost:8080/ | grep -q RexxHTTP
   check "the site answers" $? "$(tail -20 "$prefix/var/log/httpd/error_log" 2>&1)"
 
   # A second run must not add the line again (and stops: Apache is there).
   SHELL=/bin/zsh sh install/macos/install.command --yes --no-open > "$log.2" 2>&1
-  [ "$(grep -c "export PATH=$home/bin:" "$HOME/.zshrc")" -eq 1 ]
+  [ "$(grep -c -i "export PATH=$home/bin:" "$HOME/.zshrc")" -eq 1 ]
   check "a second run does not add the line to ~/.zshrc again" $? "$(cat "$log.2")"
 
   (cd "$prefix/share/rexxhttp" && "$home/bin/rexx" uninstall.rex --yes) > "$log.un" 2>&1

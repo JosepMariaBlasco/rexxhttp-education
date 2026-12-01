@@ -117,8 +117,9 @@ rexx_on_path=1
 if [ -z "$rexx" ]; then
   rexx_on_path=0
   # ooRexx for macOS is a folder that is dragged to Applications.
-  for candidate in /Applications/ooRexx5 /Applications/oorexx5 \
-                   "$HOME/Applications/ooRexx5" "$HOME/Applications/oorexx5"; do
+  # (oorexx5 is the folder's name; ooRexx5 is how its read-me writes it.)
+  for candidate in /Applications/oorexx5 /Applications/ooRexx5 \
+                   "$HOME/Applications/oorexx5" "$HOME/Applications/ooRexx5"; do
     if [ -x "$candidate/bin/rexx" ]; then
       rexx=$candidate/bin/rexx
       break

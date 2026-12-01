@@ -192,6 +192,29 @@ the unpacked package and run:</para>
 rexx install
 </programlisting>
 
+<para>On <emphasis role="bold">macOS</emphasis> there is a gentler way in,
+for a Mac that may not be ready yet. &Rexx; for macOS is a folder that you
+drag to <filename>Applications</filename>, and nothing tells the Terminal
+where it is, so the command above can fail before the installer has run at
+all. The script <filename>install.command</filename>, in the
+<filename>install/macos</filename> directory of the package, looks at the Mac
+first: it says whether Homebrew and &Rexx; are there, and how to get what is
+missing; if &Rexx; is in <filename>Applications</filename> it finds it there,
+offers to remove the mark that macOS puts on what is downloaded from the
+Internet and to add &Rexx; to your <envar>PATH</envar>, and then runs the
+installer and opens the site in your browser. Run it from the Terminal, in
+the unpacked package:</para>
+
+<programlisting>sh install/macos/install.command
+</programlisting>
+
+<para>It can also be opened with a double click in the Finder; macOS may
+refuse to open it the first time, because it was downloaded, until you allow
+it in <guimenu>System Settings</guimenu>, under
+<guimenuitem>Privacy &amp; Security</guimenuitem>. It takes the options
+<literal>--yes</literal> and <literal>--port</literal>, described next, and
+passes them on.</para>
+
 <para>It first checks the prerequisites (that the &Rexx; interpreter is
 version 5.3.0 r13704 or later, and that the tools it needs are present), then
 shows what it is about to do and asks for confirmation before changing anything.

@@ -61,6 +61,15 @@ Unzip the package, open a terminal in this directory, and type:
 rexx install.rex
 ```
 
+On macOS, if that fails because the Terminal does not find `rexx`, or if you
+are not sure the Mac has everything, run
+[`macos/install.command`](macos/install.command) instead (`sh
+macos/install.command`, or a double click in the Finder, which macOS may ask
+you to confirm). It says whether Homebrew and ooRexx are there and how to
+get what is missing, finds an ooRexx that was dragged to Applications,
+offers to remove its quarantine mark and to put it on your `PATH`, and then
+runs `install.rex` and opens the site.
+
 The installer says what it is about to do and asks before changing
 anything. The options:
 
@@ -129,6 +138,10 @@ The files
   [`Mac.install.orx`](Mac.install.orx) — one installer (and uninstaller)
   for each system.
 - [`InstallHelpers.cls`](InstallHelpers.cls) — what the three share.
+- [`check-rexx.rex`](check-rexx.rex) — says which ooRexx the machine has,
+  and whether it is recent enough.
+- [`macos/`](macos/) — `install.command`, which looks at a Mac before
+  installing, and the scripts that test the installation on macOS.
 - [`windows/`](windows/) — the graphical installer for Windows: its NSIS
   source, the Apache it carries (`apache.pin`), `build.sh`, which builds
   it on Linux, and `test-installer.ps1`, which installs, checks and

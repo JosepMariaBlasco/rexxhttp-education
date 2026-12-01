@@ -23,7 +23,24 @@ an Apache that already exists is done by hand, as <em class="citetitle">RexxHTTP
 <span class="application"><strong>Homebrew</strong></span> already installed. To install RexxHTTP, go to
 the unpacked package and run:</div><pre class="programlisting">cd install
 rexx install
-</pre><div class="para"><p></p>It first checks the prerequisites (that the ooRexx interpreter is
+</pre><div class="para"><p></p>On <span class="bold bold"><strong>macOS</strong></span> there is a gentler way in,
+for a Mac that may not be ready yet. ooRexx for macOS is a folder that you
+drag to <code class="filename">Applications</code>, and nothing tells the Terminal
+where it is, so the command above can fail before the installer has run at
+all. The script <code class="filename">install.command</code>, in the
+<code class="filename">install/macos</code> directory of the package, looks at the Mac
+first: it says whether Homebrew and ooRexx are there, and how to get what is
+missing; if ooRexx is in <code class="filename">Applications</code> it finds it there,
+offers to remove the mark that macOS puts on what is downloaded from the
+Internet and to add ooRexx to your <code class="envar">PATH</code>, and then runs the
+installer and opens the site in your browser. Run it from the Terminal, in
+the unpacked package:</div><pre class="programlisting">sh install/macos/install.command
+</pre><div class="para"><p></p>It can also be opened with a double click in the Finder; macOS may
+refuse to open it the first time, because it was downloaded, until you allow
+it in <span class="guimenu"><strong>System Settings</strong></span>, under
+<span class="guimenuitem"><strong>Privacy &amp; Security</strong></span>. It takes the options
+<code class="literal">--yes</code> and <code class="literal">--port</code>, described next, and
+passes them on.</div><div class="para"><p></p>It first checks the prerequisites (that the ooRexx interpreter is
 version 5.3.0 r13704 or later, and that the tools it needs are present), then
 shows what it is about to do and asks for confirmation before changing anything.
 When the installation is finished, it prints an address for you to open and
