@@ -78,3 +78,8 @@ jobs:
       - name: Install, check, uninstall
         timeout-minutes: 15
         run: sh install/macos/test-installer.sh
+
+      - name: Again on another port, keeping Apache when uninstalling
+        if: always()
+        timeout-minutes: 15
+        run: sh install/macos/test-installer.sh 8090 keep-apache

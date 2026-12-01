@@ -23,8 +23,12 @@ whole, the files you added to the site included: copy first what you want to
 keep.</div><div class="para"><p></p>On <span class="bold bold"><strong>Linux</strong></span> and
 <span class="bold bold"><strong>macOS</strong></span>, a companion uninstaller removes what
 was put in place. The installer leaves it on the system rather than in the
-unpacked package, so it is still there to run once the download is gone. It
-lives in <code class="filename">/usr/local/share/rexxhttp</code>; go there and
+unpacked package, so it is still there to run once the download is gone: in
+<code class="filename">/usr/local/share/rexxhttp</code> on Linux, and in
+<code class="filename">share/rexxhttp</code> under the Homebrew prefix on macOS
+(<code class="filename">/opt/homebrew/share/rexxhttp</code> on a Mac with Apple
+silicon, <code class="filename">/usr/local/share/rexxhttp</code> on one with an Intel
+processor; the installer prints the directory when it finishes). Go there and
 run:</div><pre class="programlisting">rexx uninstall</pre><div class="para"><p></p>By default the uninstaller is symmetric with the install: it removes
 RexxHTTP and the Apache the installer had added, returning the machine to its
 earlier state. To keep Apache and retire only RexxHTTP (the case where

@@ -104,9 +104,11 @@ rexx uninstall.rex
 
 It removes what the installer put on the machine, Apache included, and
 leaves the machine as it was. The installer keeps a copy of the uninstaller
-outside the package (in `/usr/local/share/rexxhttp` on Linux and macOS, in
-`%ProgramData%\rexxhttp` on Windows), so you can uninstall after deleting
-the directory you unzipped. The options:
+outside the package, so you can uninstall after deleting the directory you
+unzipped: in `/usr/local/share/rexxhttp` on Linux, in `share/rexxhttp` under
+the Homebrew prefix on macOS (`/opt/homebrew/share/rexxhttp` on Apple
+silicon, `/usr/local/share/rexxhttp` on Intel), in `%ProgramData%\rexxhttp`
+on Windows. The options:
 
 | Option | Meaning |
 |---|---|

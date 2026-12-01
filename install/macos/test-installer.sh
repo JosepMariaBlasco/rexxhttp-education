@@ -2,7 +2,12 @@
 # Install RexxHTTP for Education on macOS with install.rex, check that the
 # site works, uninstall it, and check that nothing is left.
 #
-#   install/macos/test-installer.sh [PORT]
+#   install/macos/test-installer.sh [PORT [keep-apache]]
+#
+# With a PORT, Apache is installed on that port instead of 8080. With
+# keep-apache after it, the uninstall is the one that removes RexxHTTP and
+# leaves Apache (uninstall --keep-apache), and the checks are that Apache is
+# still there, back on port 8080; it is then removed with Homebrew.
 #
 # Run it from the root of the package, on a machine that can be spared: it
 # installs and removes Homebrew's httpd. ooRexx and Homebrew must be there.
@@ -11,6 +16,7 @@
 # code. On GitHub Actions the failures are also written as annotations.
 
 port=${1:-}
+keep=${2:-}
 failures=0
 log=${TMPDIR:-/tmp}/rexxhttp-education-install.log
 unlog=${TMPDIR:-/tmp}/rexxhttp-education-uninstall.log
@@ -78,14 +84,30 @@ check "the uninstaller is in $mgmt" $? "$(ls -la "$mgmt" 2>&1)"
 echo "--- Apache's error log:"; tailof "$errorlog" 30; echo "---"
 
 echo "=== Uninstalling"
+[ "$keep" = keep-apache ] && options="--yes --keep-apache" || options="--yes"
 if [ -f "$mgmt/uninstall.rex" ]; then
-  (cd "$mgmt" && rexx uninstall.rex --yes) > "$unlog" 2>&1
+  (cd "$mgmt" && rexx uninstall.rex $options) > "$unlog" 2>&1
 else
-  (cd install && rexx uninstall.rex --yes) > "$unlog" 2>&1
+  (cd install && rexx uninstall.rex $options) > "$unlog" 2>&1
 fi
 rc=$?
 echo "--- uninstall.rex said:"; cat "$unlog"; echo "---"
 check "uninstall.rex ends with 0 (it ended with $rc)" "$rc" "$(tailof "$unlog" 40)"
+
+if [ "$keep" = keep-apache ]; then
+  brew list httpd >/dev/null 2>&1;       check "Homebrew's httpd is still installed" $?
+  grep -q '^Listen 8080' "$prefix/etc/httpd/httpd.conf"
+  check "Apache is back on port 8080" $? "$(grep -n '^Listen' "$prefix/etc/httpd/httpd.conf")"
+  ! grep -qi rexxhttp "$prefix/etc/httpd/httpd.conf"
+  check "httpd.conf no longer mentions RexxHTTP" $? "$(grep -n -i rexxhttp "$prefix/etc/httpd/httpd.conf")"
+  sleep 3
+  [ "$(status http://localhost:8080/)" = 200 ]
+  check "Apache still answers, on port 8080 (200)" $? "It answered $(status http://localhost:8080/). $(tailof "$errorlog" 10)"
+  [ "$(status "http://localhost:8080/hello/")" != 200 ] || [ "$(page http://localhost:8080/hello/)" != "Hello, world!" ]
+  check "and no longer runs rexxlets" $?
+  brew services stop httpd >/dev/null 2>&1
+  brew uninstall httpd >/dev/null 2>&1
+fi
 
 [ -z "$(page "$url")" ];                 check "the site no longer answers" $?
 ! brew list httpd >/dev/null 2>&1;       check "Homebrew's httpd is gone" $?

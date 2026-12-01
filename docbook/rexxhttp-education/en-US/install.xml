@@ -311,8 +311,12 @@ keep.</para>
 <para>On <emphasis role="bold">Linux</emphasis> and
 <emphasis role="bold">macOS</emphasis>, a companion uninstaller removes what
 was put in place. The installer leaves it on the system rather than in the
-unpacked package, so it is still there to run once the download is gone. It
-lives in <filename>/usr/local/share/rexxhttp</filename>; go there and
+unpacked package, so it is still there to run once the download is gone: in
+<filename>/usr/local/share/rexxhttp</filename> on Linux, and in
+<filename>share/rexxhttp</filename> under the Homebrew prefix on macOS
+(<filename>/opt/homebrew/share/rexxhttp</filename> on a Mac with Apple
+silicon, <filename>/usr/local/share/rexxhttp</filename> on one with an Intel
+processor; the installer prints the directory when it finishes). Go there and
 run:</para>
 
 <programlisting>rexx uninstall</programlisting>
