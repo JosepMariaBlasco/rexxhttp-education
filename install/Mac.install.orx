@@ -83,7 +83,7 @@
 
   -- The five files that make up a Unix installation. Apache execs
   -- RexxHTTP.rex directly via its LF "#!/usr/bin/env rexx" shebang; there is
-  -- no wrapper (RexxHTTP.rex must be LF, which pack.rex enforces at build).
+  -- no wrapper (RexxHTTP.rex must have LF line ends, as it does here).
   sources = "HTTP.Request.cls HTTP.Response.cls HTTP.OutputStream.cls" -
             "HTTP.Cookie.cls RexxHTTP.rex"
 
@@ -330,9 +330,8 @@
 -- Step 9: Populate the document root (exclusion model)                       --
 --------------------------------------------------------------------------------
 -- Instead of enumerating what to deploy, copy the WHOLE package into docRoot
--- and leave out only the scaffolding (see HtdocsExclude): install/, tests/,
--- and the repo-only files (pack.rex, .gitattributes, agents.md), which are
--- present when installing from a git clone and absent from the published zip.
+-- and leave out only the scaffolding (see HtdocsExclude): install/, docbook/,
+-- and the files that are about the repository (.git, .github, agents.md...).
 -- Everything else becomes the browsable sample web: the root index rexxlet,
 -- bin/ (page factory + the two action rexxlets), the stylesheets, the examples/
 -- tree (sources highlighted on request by the viewer), src/ as a readable copy,

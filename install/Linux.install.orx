@@ -22,9 +22,10 @@
 /* server the user set up for something else. Reusing or extending an         */
 /* existing Apache is left for a later iteration.                             */
 /*                                                                            */
-/* It is independent of the test runner (tests/http/RunHTTPTests.rex): the    */
-/* runner builds a throwaway test montage and tears it down; this installer   */
-/* materialises the manual's production recipe and leaves it in place.        */
+/* It is independent of RexxHTTP's test runner (tests/http/RunHTTPTests.rex,  */
+/* in its repository): the runner builds a throwaway test montage and tears   */
+/* it down; this installer materialises the manual's production recipe and    */
+/* leaves it in place.                                                        */
 /*                                                                            */
 /* This script targets Linux (Debian/Ubuntu, including WSL): it uses apt-get  */
 /* and the Apache paths specific to Debian/Ubuntu.                            */
@@ -50,7 +51,7 @@
 
   -- The five files that make up a Unix installation. Apache execs
   -- RexxHTTP.rex directly via its LF "#!/usr/bin/env rexx" shebang; there is
-  -- no wrapper (RexxHTTP.rex must be LF, which pack.rex enforces at build).
+  -- no wrapper (RexxHTTP.rex must have LF line ends, as it does here).
   sources = "HTTP.Request.cls HTTP.Response.cls HTTP.OutputStream.cls" -
             "HTTP.Cookie.cls RexxHTTP.rex"
 
@@ -320,9 +321,8 @@
 -- Step 8: Populate the document root (exclusion model)                       --
 --------------------------------------------------------------------------------
 -- Instead of enumerating what to deploy, copy the WHOLE package into htdocs
--- and leave out only the scaffolding (see HtdocsExclude): install/, tests/,
--- and the repo-only files (pack.rex, .gitattributes, agents.md), which are
--- present when installing from a git clone and absent from the published zip.
+-- and leave out only the scaffolding (see HtdocsExclude): install/, docbook/,
+-- and the files that are about the repository (.git, .github, agents.md...).
 -- Everything else becomes the browsable sample web: the root index rexxlet,
 -- bin/ (page factory + the two action rexxlets), the stylesheets, the examples/
 -- tree (sources highlighted on request by the viewer), src/ as a readable copy,
@@ -623,8 +623,8 @@ Uninstall: Procedure
 /* owned. If rexx cannot be resolved, leaves the file untouched (the          */
 /* env-based shebang still works wherever Apache's PATH includes rexx).       */
 /* EOL: the LineIn/LineOut rewrite re-emits every line with the platform's    */
-/* native terminator. On Linux that is LF, matching the LF source pack.rex    */
-/* enforces on RexxHTTP.rex, so the rewrite is byte-transparent here.         */
+/* native terminator. On Linux that is LF, matching the LF line ends of       */
+/* RexxHTTP.rex, so the rewrite is byte-transparent here.                     */
 /******************************************************************************/
 PinShebang: Procedure
   Use Strict Arg script

@@ -279,8 +279,8 @@ BadArg:
 /* into this routine too.                                                     */
 /*                                                                            */
 /* EOL: writeLines re-emits each line with the platform's native terminator,  */
-/* exactly as the old LineOut loop did -- LF on Unix (byte-transparent to the */
-/* LF source pack.rex enforces), CRLF on Windows (accepted: ooRexx runs the   */
+/* exactly as the old LineOut loop did -- LF on Unix (byte-transparent, the   */
+/* source having LF line ends), CRLF on Windows (accepted: ooRexx runs the    */
 /* CGI either way, and only the cgi-bin copy is touched).                     */
 /******************************************************************************/
 ::Routine PinShebang Public
@@ -583,48 +583,41 @@ BadArg:
 
 -- The exclusion model for populating htdocs. Instead of enumerating what to
 -- deploy, the installer copies the WHOLE package into the document root and
--- leaves out only these top-level entries: the installer itself, the test
--- suite, the packer, and the two repo-only metadata files. Everything else
--- (bin/, css/, examples/, src/ as a readable
--- copy, the manual PDF, readme.md, LICENSE, and the root index) becomes the
+-- leaves out only these top-level entries: the installer itself, the sources
+-- of the book, and the files that are about the repository and not part of
+-- the sample web. Everything else (bin/, css/, examples/, src/ as a readable
+-- copy, the book, readme.md, LICENSE, and the root index) becomes the
 -- browsable sample web. Matched by basename at the package root only; nothing
 -- inside a kept directory is filtered. One list, shared by all three
 -- platforms, so the rule cannot drift between them.
 --
 -- Note: this list is names only. Packaging artefacts are excluded separately
 -- by extension (see IsPackagingArtifact), because a user who unzips the
--- downloaded rexxhttp-latest.zip and runs the install from that folder leaves
--- the .zip sitting in the package root -- it must not be copied into htdocs.
+-- downloaded rexxhttp-education-latest.zip and runs the install from that
+-- folder leaves the .zip sitting in the package root -- it must not be copied
+-- into htdocs.
 --
--- Some entries below no longer travel in the published zip at all: pack.rex
--- excludes ITSELF from the archive it builds (it is a build utility, not part
--- of what users download), and .gitattributes never made it in either, since
--- "zip -r ... *" leaves top-level dotfiles out. They stay on this list on
--- purpose: the installer takes its source root from its own location, so it
--- runs just as well from a git clone, where both files DO exist and must
--- still be kept out of the document root.
+-- agents.md and CLAUDE.md travel in the zip (they are plain text, useful to
+-- anyone who downloads the package meaning to contribute), but they are
+-- project guidance, not part of the sample web -- so they ship, and they are
+-- not served. Shipping and serving are separate decisions; this list only
+-- governs the second. .gitattributes ships for the same reason.
 --
--- agents.md is the opposite case and belongs here for its own reason: it DOES
--- travel in the zip (it is plain text, useful to anyone who downloads the
--- package meaning to contribute), but it is project guidance, not part of the
--- sample web -- so it ships, and it is not served. Shipping and serving are
--- separate decisions; this list only governs the second. CLAUDE.md is guidance
--- of the same kind, for the repository.
---
--- .git, .github and .gitignore are there for the same reason as
--- .gitattributes: an install run from a git clone must not serve the
--- repository's history or its workflows. build is where install/windows/
--- build.sh leaves the Windows installer.
+-- .git, .github and .gitignore are not in the zip (git archive leaves them
+-- out), but the installer takes its source root from its own location, so it
+-- runs just as well from a git clone, and an install run from a clone must
+-- not serve the repository's history or its workflows. build is where
+-- install/windows/build.sh leaves the Windows installer.
 ::Routine HtdocsExclude Public
-  Return "install tests docbook pack.rex build"   -
+  Return "install docbook build"                  -
          ".git .github .gitattributes .gitignore" -
          "agents.md CLAUDE.md"
 
--- Is this basename a packaging artefact that must never reach htdocs? These
--- are the same extensions pack.rex excludes from the archive it builds
--- (*.zip *.deb *.war *.gz), caught here by suffix so any such file dropped
--- into the package root -- most commonly the downloaded rexxhttp-latest.zip
--- itself -- is left out of the deployed document root regardless of its name.
+-- Is this basename a packaging artefact that must never reach htdocs? They
+-- are caught here by suffix (*.zip *.deb *.war *.gz), so that any such file
+-- dropped into the package root -- most commonly the downloaded
+-- rexxhttp-education-latest.zip itself -- is left out of the deployed
+-- document root regardless of its name.
 ::Routine IsPackagingArtifact Public
   Use Strict Arg name
   Do ext Over ".zip .deb .war .gz"~makeArray(" ")
