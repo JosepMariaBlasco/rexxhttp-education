@@ -1,0 +1,80 @@
+# The installer for macOS (install/Mac.install.orx): installed, checked and
+# uninstalled on macOS, on Apple silicon and on Intel.
+
+name: macOS installer
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'install/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'home-page.rex'
+      - 'wrapper.rxl'
+      - '.github/workflows/macos-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
+  OOREXX_REV: "13704"
+
+jobs:
+  test:
+    name: Install and uninstall on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      # SourceForge can take ten minutes to hand the image over: keep it.
+      - name: ooRexx's disk image, kept from an earlier run
+        id: oorexx
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx.dmg
+          key: oorexx-macos-${{ env.OOREXX_REV }}
+
+      - name: ooRexx's disk image, downloaded
+        if: steps.oorexx.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.dmg" "$OOREXX_FILES/oorexx-5.3.0-$OOREXX_REV.macos.arm64.x86_64.dmg/download"
+
+      - name: ooRexx, from its disk image
+        timeout-minutes: 5
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/oorexx-image" "$RUNNER_TEMP/oorexx.dmg" | tail -1
+          echo "--- The image holds:"; ls -la "$RUNNER_TEMP/oorexx-image"
+          find "$RUNNER_TEMP/oorexx-image" -maxdepth 3 | head -60
+          echo "--- Any read-me:"; for f in "$RUNNER_TEMP"/oorexx-image/*.txt "$RUNNER_TEMP"/oorexx-image/*/ReadMe* "$RUNNER_TEMP"/oorexx-image/*/*.txt; do [ -f "$f" ] && { echo "== $f"; head -60 "$f"; }; done
+          rexx=$(find "$RUNNER_TEMP/oorexx-image" -type f -name rexx -perm +111 | head -1)
+          [ -n "$rexx" ] || { echo "::error title=ooRexx::no rexx executable in the disk image"; exit 1; }
+          top=$(dirname "$(dirname "$rexx")")
+          echo "rexx is $rexx; copying $top to /Applications"
+          cp -R "$top" /Applications/
+          hdiutil detach "$RUNNER_TEMP/oorexx-image" >/dev/null
+          bin="/Applications/$(basename "$top")/bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          "$bin/rexx" -v | head -1
+          echo "::notice title=${{ matrix.os }}::ooRexx's image: top folder $(basename "$top"), rexx at ${rexx#$RUNNER_TEMP/oorexx-image/}"
+
+      - name: What the machine has
+        run: |
+          sw_vers; uname -m; brew --prefix; brew --version | head -1
+          had=$(brew list --formula 2>/dev/null | grep -x -e httpd -e nginx | tr '\n' ' ')
+          listening=$(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $1":"$9}' | sort -u | tr '\n' ' ')
+          ls -ld /usr/local /usr/local/share 2>&1
+          # The installer wants a machine with no Apache from Homebrew.
+          if brew list httpd >/dev/null 2>&1; then brew services stop httpd >/dev/null 2>&1; brew uninstall httpd; fi
+          echo "::notice title=${{ matrix.os }}::macOS $(sw_vers -productVersion) $(uname -m), Homebrew at $(brew --prefix). Web servers of the image: [$had]. Listening: [$listening]. /usr/local: $(ls -ld /usr/local 2>&1 | awk '{print $1, $3}')"
+
+      - name: Install, check, uninstall
+        timeout-minutes: 15
+        run: sh install/macos/test-installer.sh
