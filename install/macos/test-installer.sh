@@ -100,7 +100,10 @@ if [ "$keep" = keep-apache ]; then
   check "Apache is back on port 8080" $? "$(grep -n '^Listen' "$prefix/etc/httpd/httpd.conf")"
   ! grep -qi rexxhttp "$prefix/etc/httpd/httpd.conf"
   check "httpd.conf no longer mentions RexxHTTP" $? "$(grep -n -i rexxhttp "$prefix/etc/httpd/httpd.conf")"
-  sleep 3
+  # Apache was restarted: give it up to half a minute to answer.
+  n=0
+  while [ "$(status http://localhost:8080/)" != 200 ] && [ "$n" -lt 30 ]; do sleep 1; n=$((n + 1)); done
+  echo "    (Apache answered after $n second(s))"
   [ "$(status http://localhost:8080/)" = 200 ]
   check "Apache still answers, on port 8080 (200)" $? "It answered $(status http://localhost:8080/). $(tailof "$errorlog" 10)"
   [ "$(status "http://localhost:8080/hello/")" != 200 ] || [ "$(page http://localhost:8080/hello/)" != "Hello, world!" ]
