@@ -10,15 +10,11 @@
 /*                                                                            */
 /* License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)  */
 /*                                                                            */
-/* The graphical installer for Windows runs this to learn which ooRexx the    */
-/* machine has. It prints one line, the version and the revision (for         */
-/* example "5.3.0 r13704"), and ends with 0 when that is recent enough for    */
-/* RexxHTTP, 1 when it is not. The rule itself is RexxVersionOK, in           */
-/* InstallHelpers.cls, the one the installers use: the graphical installer    */
-/* unpacks both files into the same directory. To run it from the package:    */
-/*                                                                            */
-/*   cd install                                                               */
-/*   rexx windows/check-rexx.rex                                              */
+/* The graphical installer for Windows and install.command, for macOS, run   */
+/* this to learn which ooRexx the machine has. It prints one line, the        */
+/* version and the revision (for example "5.3.0 r13704"), and ends with 0     */
+/* when that is recent enough for RexxHTTP, 1 when it is not. The rule itself */
+/* is RexxVersionOK, in InstallHelpers.cls, the one the installers use.       */
 /*                                                                            */
 /* Version history:                                                           */
 /*                                                                            */

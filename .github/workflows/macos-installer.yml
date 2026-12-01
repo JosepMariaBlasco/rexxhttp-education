@@ -47,6 +47,12 @@ jobs:
         timeout-minutes: 20
         run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.dmg" "$OOREXX_FILES/oorexx-5.3.0-$OOREXX_REV.macos.arm64.x86_64.dmg/download"
 
+      - name: 'install.command on a Mac with no ooRexx'
+        timeout-minutes: 5
+        run: sh install/macos/test-command.sh missing
+
+      # As a user does it: the folder is dragged to Applications. Nothing is
+      # put on the PATH yet: install.command has to cope with that.
       - name: ooRexx, from its disk image
         timeout-minutes: 5
         run: |
@@ -61,7 +67,6 @@ jobs:
           cp -R "$top" /Applications/
           hdiutil detach "$RUNNER_TEMP/oorexx-image" >/dev/null
           bin="/Applications/$(basename "$top")/bin"
-          echo "$bin" >> "$GITHUB_PATH"
           "$bin/rexx" -v | head -1
           echo "::notice title=${{ matrix.os }}::ooRexx's image: top folder $(basename "$top"), rexx at ${rexx#$RUNNER_TEMP/oorexx-image/}"
 
@@ -75,7 +80,16 @@ jobs:
           if brew list httpd >/dev/null 2>&1; then brew services stop httpd >/dev/null 2>&1; brew uninstall httpd; fi
           echo "::notice title=${{ matrix.os }}::macOS $(sw_vers -productVersion) $(uname -m), Homebrew at $(brew --prefix). Web servers of the image: [$had]. Listening: [$listening]. /usr/local: $(ls -ld /usr/local 2>&1 | awk '{print $1, $3}')"
 
+      - name: 'install.command with ooRexx off the PATH and in quarantine'
+        timeout-minutes: 15
+        run: sh install/macos/test-command.sh install
+
+      - name: ooRexx on the PATH, for what follows
+        if: always()
+        run: echo /Applications/oorexx5/bin >> "$GITHUB_PATH"
+
       - name: Install, check, uninstall
+        if: always()
         timeout-minutes: 15
         run: sh install/macos/test-installer.sh
 

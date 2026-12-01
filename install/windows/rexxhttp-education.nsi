@@ -351,7 +351,7 @@ Function .onInit
 
   ; The two checks. The wizard shows them on a page of their own; silent
   ; mode settles them here.
-  File "/oname=$PLUGINSDIR\check-rexx.rex"     "${PKGDIR}/install/windows/check-rexx.rex"
+  File "/oname=$PLUGINSDIR\check-rexx.rex"     "${PKGDIR}/install/check-rexx.rex"
   File "/oname=$PLUGINSDIR\InstallHelpers.cls" "${PKGDIR}/install/InstallHelpers.cls"
   Call CheckRexx
   Call CheckVC
