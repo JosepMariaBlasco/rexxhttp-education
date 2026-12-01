@@ -49,8 +49,8 @@ administrator), `/PORT=N` and, last, `/D=PATH` (where to install). Its
 source, and how to build it, are in [`windows/`](windows/); the installer
 that is published is built, tested on Windows and attached to a
 [release](https://github.com/JosepMariaBlasco/rexxhttp-education/releases)
-by the repository's "Windows installer" workflow, when a tag `vYYYY.MM.DD`
-is pushed.
+by the repository's "Windows installer" workflow, when a tag is pushed:
+`vYYYY.MM.DD`, or `vYYYY.MM.DD.N` for a second release on the same day.
 
 Installing on Linux and macOS
 -----------------------------

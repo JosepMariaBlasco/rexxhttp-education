@@ -49,6 +49,12 @@ else
 fi
 rm -rf "$pkg/.github" "$pkg/build"
 version=${VERSION:-$version}
+# Windows wants four numbers in a file's version: YYYY.MM.DD gets a 0 as its
+# fourth, and YYYY.MM.DD.N (a second release on the same day) already has it.
+case "$version" in
+  *.*.*.*) fileversion=$version ;;
+  *)       fileversion=$version.0 ;;
+esac
 
 # 3. The installer.
 makensis -V2 \
@@ -56,6 +62,7 @@ makensis -V2 \
   "-DAPACHE_ZIP=$zip" \
   "-DAPACHE_VERSION=$APACHE_VERSION" \
   "-DVERSION=$version" \
+  "-DFILEVERSION=$fileversion" \
   "-DOUTFILE=$out/rexxhttp-education-setup.exe" \
   "$here/rexxhttp-education.nsi"
 

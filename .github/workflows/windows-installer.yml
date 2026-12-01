@@ -2,10 +2,11 @@
 # installed, checked and uninstalled on Windows, both ways: for the machine
 # (Apache as a Windows service) and for the current user (no service).
 #
-# Pushing a tag vYYYY.MM.DD publishes a release: the installer is built with
-# that version, tested like any other, and, only if every check passes,
-# attached to a GitHub release of that name. Its address does not change
-# from one release to the next:
+# Pushing a tag publishes a release: the installer is built with the tag's
+# version, tested like any other, and, only if every check passes, attached
+# to a GitHub release of that name. The tag is the date, vYYYY.MM.DD, and a
+# second release on the same day adds a number: vYYYY.MM.DD.2, and so on.
+# The installer's address does not change from one release to the next:
 #   https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education-setup.exe
 
 name: Windows installer
@@ -13,7 +14,7 @@ name: Windows installer
 on:
   push:
     branches: ['**']
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+']
     paths:
       - 'install/**'
       - 'src/**'

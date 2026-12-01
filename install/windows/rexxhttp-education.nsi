@@ -49,7 +49,9 @@
 ;   PKGDIR          the package, unpacked
 ;   APACHE_ZIP      Apache Lounge's Win64 ZIP
 ;   APACHE_VERSION  its version, for the texts
-;   VERSION         the version of this installer, as YYYY.MM.DD
+;   VERSION         the version of this installer, as YYYY.MM.DD or, for a
+;                   second release on the same day, YYYY.MM.DD.N
+;   FILEVERSION     the same with four numbers, as Windows wants it
 ;   OUTFILE         the installer to write
 
 !ifndef PKGDIR
@@ -63,6 +65,9 @@
 !endif
 !ifndef VERSION
   !define VERSION "0.0.0"
+!endif
+!ifndef FILEVERSION
+  !define FILEVERSION "${VERSION}.0"
 !endif
 !ifndef OUTFILE
   !define OUTFILE "rexxhttp-education-setup.exe"
@@ -99,7 +104,7 @@ ShowInstDetails show
 ShowUninstDetails show
 BrandingText "${NAME} ${VERSION}"
 
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${FILEVERSION}"
 VIAddVersionKey "ProductName"     "${NAME}"
 VIAddVersionKey "FileDescription" "${NAME} installer"
 VIAddVersionKey "FileVersion"     "${VERSION}"
