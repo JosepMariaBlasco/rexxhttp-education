@@ -34,6 +34,7 @@
 /* Date     Version Details                                                   */
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version.                                            */
+/* 20261201    1.1  The uninstall stops Apache before removing it.            */
 /*                                                                            */
 /******************************************************************************/
 
@@ -580,6 +581,16 @@ Uninstall: Procedure
   End
 
   -- 4. Symmetric uninstall: remove Apache itself, as the install added it.
+  -- Stop it first. Removing the package stops the service where systemd (or
+  -- another init) runs it, but not where there is none -- a container, a WSL
+  -- with no systemd -- and there Apache, started with apachectl, would go on
+  -- serving from memory after its files are gone (measured in a container).
+  Say "Stopping Apache..."
+  Address System "sudo systemctl stop apache2 2>/dev/null"
+  If RC \== 0 Then
+    Address System "sudo apachectl stop 2>/dev/null"
+  Say "  OK."
+
   Say "Removing Apache (apt-get purge apache2*)..."
   Address System "sudo apt-get purge -y -qq 'apache2*' 2>&1"
   Address System "sudo apt-get autoremove -y -qq 2>&1"

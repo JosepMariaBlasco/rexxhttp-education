@@ -140,6 +140,7 @@ The files
 - [`InstallHelpers.cls`](InstallHelpers.cls) — what the three share.
 - [`check-rexx.rex`](check-rexx.rex) — says which ooRexx the machine has,
   and whether it is recent enough.
+- [`linux/`](linux/) — the script that tests the installation on Linux.
 - [`macos/`](macos/) — `install.command`, which looks at a Mac before
   installing, and the scripts that test the installation on macOS.
 - [`windows/`](windows/) — the graphical installer for Windows: its NSIS

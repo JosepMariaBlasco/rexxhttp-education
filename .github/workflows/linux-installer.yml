@@ -1,0 +1,81 @@
+# The installer for Linux (install/Linux.install.orx): installed, checked and
+# uninstalled on Ubuntu.
+
+name: Linux installer
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'install/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'home-page.rex'
+      - 'wrapper.rxl'
+      - '.github/workflows/linux-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
+  OOREXX_REV: "13704"
+
+jobs:
+  test:
+    name: Install and uninstall on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            deb: ubuntu2404.x86_64
+          - os: ubuntu-22.04
+            deb: ubuntu2204.x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      # SourceForge can take ten minutes to hand the package over: keep it.
+      - name: ooRexx's package, kept from an earlier run
+        id: oorexx
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx.deb
+          key: oorexx-${{ matrix.deb }}-${{ env.OOREXX_REV }}
+
+      - name: ooRexx's package, downloaded
+        if: steps.oorexx.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.deb" "$OOREXX_FILES/oorexx-5.3.0-$OOREXX_REV.${{ matrix.deb }}.deb/download"
+
+      - name: ooRexx
+        run: |
+          sudo dpkg -i "$RUNNER_TEMP/oorexx.deb"
+          rexx -v | head -1
+
+      - name: What the machine has
+        run: |
+          . /etc/os-release; echo "$PRETTY_NAME"
+          had=$(dpkg -l 'apache2*' 'nginx*' 2>/dev/null | awk '/^ii/ {print $2}' | tr '\n' ' ')
+          listening=$(sudo ss -ltnp 2>/dev/null | awk 'NR>1 {print $4}' | grep -E ':(80|8080|8090)$' | tr '\n' ' ')
+          # The installer wants a machine with no Apache: the runner's image
+          # carries one. Take it away, with what it leaves behind.
+          if dpkg -s apache2 >/dev/null 2>&1 || [ -d /etc/apache2 ]; then
+            sudo systemctl stop apache2 2>/dev/null || true
+            sudo apt-get purge -y -qq 'apache2*' >/dev/null 2>&1 || true
+            sudo apt-get autoremove -y -qq >/dev/null 2>&1 || true
+            sudo rm -rf /etc/apache2 /usr/lib/cgi-bin
+          fi
+          echo "::notice title=${{ matrix.os }}::$PRETTY_NAME. Web servers of the image: [$had]. Listening on 80, 8080 or 8090: [$listening]"
+
+      - name: Install, check, uninstall
+        timeout-minutes: 15
+        run: sh install/linux/test-installer.sh
+
+      - name: Again on another port, keeping Apache when uninstalling
+        if: always()
+        timeout-minutes: 15
+        run: sh install/linux/test-installer.sh 8090 keep-apache
