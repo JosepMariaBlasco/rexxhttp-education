@@ -1,11 +1,19 @@
 # The Windows installer (install/windows): built on Linux with NSIS, then
 # installed, checked and uninstalled on Windows, both ways: for the machine
 # (Apache as a Windows service) and for the current user (no service).
+#
+# Pushing a tag vYYYY.MM.DD publishes a release: the installer is built with
+# that version, tested like any other, and, only if every check passes,
+# attached to a GitHub release of that name. Its address does not change
+# from one release to the next:
+#   https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education-setup.exe
 
 name: Windows installer
 
 on:
   push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
     paths:
       - 'install/**'
       - 'src/**'
@@ -14,6 +22,9 @@ on:
       - 'wrapper.rxl'
       - '.github/workflows/windows-installer.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
@@ -30,8 +41,14 @@ jobs:
       - name: NSIS
         run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
 
+      # A release takes its version from the tag; any other build, from the
+      # date of the commit (build.sh).
       - name: Build
-        run: sh install/windows/build.sh "$RUNNER_TEMP/out"
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) export VERSION="${GITHUB_REF_NAME#v}" ;;
+          esac
+          sh install/windows/build.sh "$RUNNER_TEMP/out"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -123,3 +140,47 @@ jobs:
         run: |
           & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode user -Root "$env:USERPROFILE\My Web Server\Apache24"
           exit $LASTEXITCODE
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rexxhttp-education-setup
+          path: ${{ runner.temp }}/setup
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . install/windows/apache.pin
+          exe="$RUNNER_TEMP/setup/rexxhttp-education-setup.exe"
+          version="${GITHUB_REF_NAME#v}"
+          sum=$(sha256sum "$exe" | cut -d' ' -f1)
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          The installer of RexxHTTP for Education for Windows (64-bit).
+
+          Download \`rexxhttp-education-setup.exe\` and run it. It carries the package and Apache httpd $APACHE_VERSION (the Win64 build of [Apache Lounge](https://www.apachelounge.com/)). It needs [ooRexx](https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/) 5.3.0 r$OOREXX_REV or later, and tells you if it is missing.
+
+          - Started normally, it installs for you only, with no administrator rights.
+          - Started as an administrator, it installs Apache as a Windows service.
+
+          The installer is not signed: Windows may say that it does not know its publisher.
+
+          SHA-256: \`$sum\`
+
+          This installer was built from this tag by the "Windows installer" workflow, which installed it, checked the site and uninstalled it on Windows Server 2022 and 2025 before publishing it. For Linux and macOS, see [the installers' readme](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/install/readme.md).
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$exe" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "RexxHTTP for Education $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --verify-tag

@@ -24,7 +24,9 @@ What you need first
 Installing on Windows
 ---------------------
 
-Download `rexxhttp-education-setup.exe` and run it. It carries the package
+Download
+[`rexxhttp-education-setup.exe`](https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education-setup.exe)
+and run it. It carries the package
 and its own Apache, checks that ooRexx and the Visual C++ runtime are
 there, and says yes to everything else for you.
 
@@ -44,7 +46,11 @@ use Uninstall in the Start menu, or "Installed apps" in Windows's settings.
 The installer can run unattended: `rexxhttp-education-setup.exe /S`, with
 `/USER` (install for the current user even when started as an
 administrator), `/PORT=N` and, last, `/D=PATH` (where to install). Its
-source, and how to build it, are in [`windows/`](windows/).
+source, and how to build it, are in [`windows/`](windows/); the installer
+that is published is built, tested on Windows and attached to a
+[release](https://github.com/JosepMariaBlasco/rexxhttp-education/releases)
+by the repository's "Windows installer" workflow, when a tag `vYYYY.MM.DD`
+is pushed.
 
 Installing on Linux and macOS
 -----------------------------
