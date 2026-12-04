@@ -81,7 +81,7 @@
 !define OWNDIR      "rexxhttp-education"
 
 ; What the machine must have, and where to get it.
-!define OOREXX_NEEDS "5.3.0 r13704"
+!define OOREXX_NEEDS "5.3.0 r13807"
 !define OOREXX_URL   "https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/"
 !define VCREDIST_URL "https://aka.ms/vc14/vc_redist.x64.exe"
 !define VCREDIST_KEY "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64"

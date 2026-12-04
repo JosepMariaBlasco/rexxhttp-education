@@ -41,7 +41,7 @@ in the corresponding copyright notices.
 Requirements
 ------------
 
-- [ooRexx](https://www.oorexx.org/) 5.3.0 r13704 or later. It carries the
+- [ooRexx](https://www.oorexx.org/) 5.3.0 r13807 or later. It carries the
   [Rexx Parser](https://rexx.epbcn.com/rexx-parser/), which highlights the
   Rexx programs that the site shows.
 - [Apache](https://httpd.apache.org/) 2.4 or later. The installer sets it

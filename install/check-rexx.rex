@@ -12,7 +12,7 @@
 /*                                                                            */
 /* The graphical installer for Windows and install.command, for macOS, run   */
 /* this to learn which ooRexx the machine has. It prints one line, the        */
-/* version and the revision (for example "5.3.0 r13704"), and ends with 0     */
+/* version and the revision (for example "5.3.0 r13807"), and ends with 0     */
 /* when that is recent enough for RexxHTTP, 1 when it is not. The rule itself */
 /* is RexxVersionOK, in InstallHelpers.cls, the one the installers use.       */
 /*                                                                            */

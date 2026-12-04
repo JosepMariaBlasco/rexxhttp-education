@@ -12,7 +12,7 @@
 # The installer of RexxHTTP for Education is a Rexx program, install.rex, so
 # it cannot say anything on a Mac where ooRexx is missing, or is there but
 # cannot be found. This script can: it checks what install.rex needs
-# (Homebrew, ooRexx 5.3.0 r13704 or later), says exactly what is missing and
+# (Homebrew, ooRexx 5.3.0 r13807 or later), says exactly what is missing and
 # how to get it, puts right what it can with your permission, and then runs
 # install.rex and opens the site in the browser.
 #
@@ -31,7 +31,7 @@
 # when ooRexx is missing, 13 when ooRexx is too old, 14 when ooRexx is there
 # but does not run; otherwise, with what install.rex ended with.
 
-OOREXX_NEEDS="5.3.0 r13704"
+OOREXX_NEEDS="5.3.0 r13807"
 OOREXX_URL="https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/"
 HOMEBREW_URL="https://brew.sh/"
 

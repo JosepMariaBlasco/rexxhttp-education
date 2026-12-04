@@ -52,7 +52,7 @@ describes.</para>
 them before it changes anything:</para>
 
 <itemizedlist>
-<listitem><para>&Rexx; 5.3.0 r13704 or later. The installer does not install
+<listitem><para>&Rexx; 5.3.0 r13807 or later. The installer does not install
 it; it is obtained from the Open Object Rexx project, at
 <ulink url="https://sourceforge.net/projects/oorexx/">https://sourceforge.net/projects/oorexx/</ulink>.</para></listitem>
 <listitem><para>On <emphasis role="bold">Windows</emphasis>, a 64-bit
@@ -216,7 +216,7 @@ it in <guimenu>System Settings</guimenu>, under
 passes them on.</para>
 
 <para>It first checks the prerequisites (that the &Rexx; interpreter is
-version 5.3.0 r13704 or later, and that the tools it needs are present), then
+version 5.3.0 r13807 or later, and that the tools it needs are present), then
 shows what it is about to do and asks for confirmation before changing anything.
 When the installation is finished, it prints an address for you to open and
 confirm the result works. On Linux that is
@@ -364,7 +364,7 @@ stay where they are.</para>
 the Rexx program listings it serves. The highlighter is part of the
 <application>Rexx
 Parser</application>,<footnote><para><ulink url="https://rexx.epbcn.com/rexx-parser/">https://rexx.epbcn.com/rexx-parser/</ulink></para></footnote>
-which &Rexx; carries: since 5.3.0 r13572 (RexxHTTP requires r13704 or
+which &Rexx; carries: since 5.3.0 r13572 (RexxHTTP requires r13807 or
 later), the &Rexx; installation puts <filename>parser.cls</filename> and a
 <filename>parser</filename> directory beside it in its
 <filename>bin</filename> directory. There is nothing to install

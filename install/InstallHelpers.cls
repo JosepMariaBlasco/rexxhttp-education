@@ -55,8 +55,8 @@
   Return msg
 
 /******************************************************************************/
-/* Minimum-version guard. RexxHTTP requires ooRexx 5.3.0 r13704 or later,     */
-/* the trunk of 29 Nov 2026. Its bin directory carries the Rexx Parser        */
+/* Minimum-version guard. RexxHTTP requires ooRexx 5.3.0 r13807 or later,     */
+/* the trunk of 4 Dec 2026. Its bin directory carries the Rexx Parser         */
 /* (parser.cls, since r13570-r13572), which the viewers use to highlight. The */
 /* driver itself is a .rex, so a working interpreter is a given -- what is    */
 /* not given is that it is recent enough, so the check is on the VERSION,     */
@@ -75,10 +75,10 @@
           + .RexxInfo~modification
   If version > 50300 Then Return .true
   If version < 50300 Then Return .false
-  Return .RexxInfo~revision >= 13704
+  Return .RexxInfo~revision >= 13807
 
 ::Routine RexxVersionMsg Public
-  msg = "ERROR: RexxHTTP requires ooRexx 5.3.0 r13704 or later; this is" -
+  msg = "ERROR: RexxHTTP requires ooRexx 5.3.0 r13807 or later; this is" -
         .RexxInfo~version "r" || .RexxInfo~revision"."                   -
         "Please upgrade the interpreter and try again."
   Return msg
