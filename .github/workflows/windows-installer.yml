@@ -22,14 +22,13 @@ on:
       - 'home-page.rex'
       - 'wrapper.rxl'
       - '.github/workflows/windows-installer.yml'
+      - '.github/oorexx-newest.sh'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
-  OOREXX_REV: "13807"
 
 jobs:
   build:
@@ -79,6 +78,11 @@ jobs:
       # PATH: they run with the environment the job started with, which is
       # the case of someone who installs ooRexx and then, without logging
       # out, RexxHTTP for Education.
+      # SourceForge's newest build, found now: nothing is pinned.
+      - name: Which ooRexx
+        shell: bash
+        run: bash .github/oorexx-newest.sh windows.x86_64.exe
+
       # SourceForge can take ten minutes to hand the installer over: keep it.
       - name: ooRexx's installer, kept from an earlier run
         id: oorexx
@@ -92,7 +96,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 20
         run: |
-          curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$env:RUNNER_TEMP\oorexx.exe" "$env:OOREXX_FILES/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64.exe/download"
+          curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$env:RUNNER_TEMP\oorexx.exe" "$env:OOREXX_URL"
 
       - name: ooRexx, with its installer
         shell: pwsh
@@ -163,13 +167,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           . install/windows/apache.pin
+          # The minimum the installer asks for (RexxVersionOK), not the
+          # revision the tests installed.
+          OOREXX_MIN=$(grep -oE 'revision >= [0-9]+' install/InstallHelpers.cls | grep -oE '[0-9]+')
+          [ -n "$OOREXX_MIN" ] || { echo "::error title=Release::no minimum in InstallHelpers.cls"; exit 1; }
           exe="$RUNNER_TEMP/setup/rexxhttp-education-setup.exe"
           version="${GITHUB_REF_NAME#v}"
           sum=$(sha256sum "$exe" | cut -d' ' -f1)
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           The installer of RexxHTTP for Education for Windows (64-bit).
 
-          Download \`rexxhttp-education-setup.exe\` and run it. It carries the package and Apache httpd $APACHE_VERSION (the Win64 build of [Apache Lounge](https://www.apachelounge.com/)). It needs [ooRexx](https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/) 5.3.0 r$OOREXX_REV or later, and tells you if it is missing.
+          Download \`rexxhttp-education-setup.exe\` and run it. It carries the package and Apache httpd $APACHE_VERSION (the Win64 build of [Apache Lounge](https://www.apachelounge.com/)). It needs [ooRexx](https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/) 5.3.0 r$OOREXX_MIN or later, and tells you if it is missing.
 
           - Started normally, it installs for you only, with no administrator rights.
           - Started as an administrator, it installs Apache as a Windows service.

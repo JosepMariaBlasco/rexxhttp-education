@@ -13,14 +13,13 @@ on:
       - 'home-page.rex'
       - 'wrapper.rxl'
       - '.github/workflows/linux-installer.yml'
+      - '.github/oorexx-newest.sh'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  OOREXX_FILES: https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta
-  OOREXX_REV: "13807"
 
 jobs:
   test:
@@ -38,6 +37,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # SourceForge's newest build, found now: nothing is pinned.
+      - name: Which ooRexx
+        run: bash .github/oorexx-newest.sh ${{ matrix.deb }}.deb
+
       # SourceForge can take ten minutes to hand the package over: keep it.
       - name: ooRexx's package, kept from an earlier run
         id: oorexx
@@ -49,7 +52,7 @@ jobs:
       - name: ooRexx's package, downloaded
         if: steps.oorexx.outputs.cache-hit != 'true'
         timeout-minutes: 20
-        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.deb" "$OOREXX_FILES/oorexx-5.3.0-$OOREXX_REV.${{ matrix.deb }}.deb/download"
+        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.deb" "$OOREXX_URL"
 
       - name: ooRexx
         run: |
