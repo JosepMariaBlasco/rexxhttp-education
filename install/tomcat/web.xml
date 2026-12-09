@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RexxHTTP for Education's site as a Tomcat web application: the
+     WEB-INF/web.xml of rexxhttp-education.war (install/tomcat/build-war.rex).
+     It does what the installers' Apache configuration does: *.rxl files are
+     rexxlets, *.md files go through bin/markdown.rxl, Rexx sources through
+     bin/src-viewer.rxl, ::Requires looks in bin/, and a folder shows
+     wrapper.rxl, index.rxl or readme.md. The adapter is RexxHTTP's
+     (tomcat/readme.md; the manual, "Running RexxHTTP under Tomcat").
+     After Rony G. Flatscher's web.xml of 7 December 2026. -->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+  <display-name>RexxHTTP for Education</display-name>
+
+  <servlet>
+    <servlet-name>RexxHTTP</servlet-name>
+    <servlet-class>org.rexxla.rexxhttp.RexxHTTPServlet</servlet-class>
+    <!-- The interpreter, if "rexx" is not on Tomcat's PATH:
+    <init-param><param-name>rexx</param-name><param-value>/usr/local/bin/rexx</param-value></init-param>
+    -->
+    <!-- Where ::Requires looks: the site's bin/ (HTML.Page.cls). The source
+         viewer finds the Rexx Parser that comes with ooRexx on Tomcat's PATH. -->
+    <init-param>
+      <param-name>REXX_PATH</param-name>
+      <param-value>/bin</param-value>
+    </init-param>
+    <!-- The rexxlets that serve other files (Apache: Action + AddHandler) -->
+    <init-param>
+      <param-name>handler.md</param-name>
+      <param-value>markdown /bin/markdown.rxl</param-value>
+    </init-param>
+    <init-param>
+      <param-name>handler.rex</param-name>
+      <param-value>src-viewer /bin/src-viewer.rxl</param-value>
+    </init-param>
+    <init-param>
+      <param-name>handler.rexx</param-name>
+      <param-value>src-viewer /bin/src-viewer.rxl</param-value>
+    </init-param>
+    <init-param>
+      <param-name>handler.cls</param-name>
+      <param-value>src-viewer /bin/src-viewer.rxl</param-value>
+    </init-param>
+    <init-param>
+      <param-name>handler.orx</param-name>
+      <param-value>src-viewer /bin/src-viewer.rxl</param-value>
+    </init-param>
+    <init-param>
+      <param-name>handler.oryx</param-name>
+      <param-value>src-viewer /bin/src-viewer.rxl</param-value>
+    </init-param>
+  </servlet>
+
+  <servlet-mapping>
+    <servlet-name>RexxHTTP</servlet-name>
+    <url-pattern>*.rxl</url-pattern>
+    <url-pattern>*.md</url-pattern>
+    <url-pattern>*.rex</url-pattern>
+    <url-pattern>*.rexx</url-pattern>
+    <url-pattern>*.cls</url-pattern>
+    <url-pattern>*.orx</url-pattern>
+    <url-pattern>*.oryx</url-pattern>
+  </servlet-mapping>
+
+  <!-- A rexxlet, or a Markdown file, with a path after its name -->
+  <filter>
+    <filter-name>RexxHTTPTail</filter-name>
+    <filter-class>org.rexxla.rexxhttp.RexxHTTPTailFilter</filter-class>
+    <init-param>
+      <param-name>extensions</param-name>
+      <param-value>rxl md</param-value>
+    </init-param>
+  </filter>
+  <filter-mapping>
+    <filter-name>RexxHTTPTail</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <!-- As the installers' DirectoryIndex -->
+  <welcome-file-list>
+    <welcome-file>wrapper.rxl</welcome-file>
+    <welcome-file>index.rxl</welcome-file>
+    <welcome-file>readme.md</welcome-file>
+  </welcome-file-list>
+</web-app>

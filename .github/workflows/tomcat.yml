@@ -1,0 +1,146 @@
+# The site under Tomcat: rexxhttp-education.war, built by
+# install/tomcat/build-war.rex with RexxHTTP's adapter (tomcat/), deployed in
+# Tomcat 10.1 and 11 on Ubuntu, and checked by install/tomcat/test-war.sh.
+#
+# Pushing a release tag also adds the .war to that release, once the
+# "Windows installer" workflow has created it:
+#   https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education.war
+#
+# Nothing is pinned: ooRexx is SourceForge's newest build (what a student
+# installs, .github/oorexx-newest.sh), Tomcat the newest of each line on
+# Apache's download site. The adapter is experimental: Linux only, for now.
+
+name: Tomcat
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+']
+    paths:
+      - 'install/tomcat/**'
+      - 'install/InstallHelpers.cls'
+      - 'tomcat/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'examples/**'
+      - 'home-page.rex'
+      - 'wrapper.rxl'
+      - '.github/workflows/tomcat.yml'
+      - '.github/oorexx-newest.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tomcat ${{ matrix.tomcat }} on ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tomcat: ['10.1', '11']
+    steps:
+      - uses: actions/checkout@v5
+
+      # SourceForge's newest build, found now: nothing is pinned.
+      - name: Which ooRexx
+        run: bash .github/oorexx-newest.sh ubuntu2404.x86_64.deb
+
+      - name: ooRexx
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.deb" "$OOREXX_URL"
+          sudo apt-get install -y -qq "$RUNNER_TEMP/oorexx.deb" > /dev/null
+          rexx -v
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The newest Tomcat of the line, from Apache's download site (it keeps
+      # only the newest releases), checked against its SHA-512.
+      - name: Tomcat ${{ matrix.tomcat }}
+        run: |
+          set -eu
+          major=${{ matrix.tomcat }}; major=${major%%.*}
+          base=https://dlcdn.apache.org/tomcat/tomcat-$major
+          v=$(curl -sSfL --retry 5 --retry-all-errors "$base/" |
+              grep -oE "v${{ matrix.tomcat }}\.[0-9]+(\.[0-9]+)?/" | tr -d v/ | sort -V | tail -1)
+          [ -n "$v" ] || { echo "::error title=Tomcat::no ${{ matrix.tomcat }} release at $base"; exit 1; }
+          tgz=apache-tomcat-$v.tar.gz
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$tgz" "$base/v$v/bin/$tgz"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$tgz.sha512" "$base/v$v/bin/$tgz.sha512"
+          (cd "$RUNNER_TEMP" && echo "$(cut -d' ' -f1 "$tgz.sha512")  $tgz" | sha512sum -c -)
+          tar -xzf "$RUNNER_TEMP/$tgz" -C "$RUNNER_TEMP"
+          echo "CATALINA_HOME=$RUNNER_TEMP/apache-tomcat-$v" >> "$GITHUB_ENV"
+          echo "::notice title=Tomcat::Apache Tomcat $v"
+          echo "Tomcat: **$v**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the .war
+        run: rexx install/tomcat/build-war.rex "$CATALINA_HOME"
+
+      - name: Deploy and start
+        run: |
+          cp build/rexxhttp-education.war "$CATALINA_HOME/webapps/"
+          "$CATALINA_HOME/bin/catalina.sh" start
+          for i in $(seq 1 60); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/rexxhttp-education/)" = 200 ] && exit 0
+            sleep 1
+          done
+          echo "::error title=Tomcat::the site did not answer in 60 s"
+          exit 1
+
+      - name: Check the site
+        run: sh install/tomcat/test-war.sh http://localhost:8080/rexxhttp-education/
+
+      - name: Tomcat's log
+        if: always()
+        run: |
+          "$CATALINA_HOME/bin/catalina.sh" stop > /dev/null 2>&1 || true
+          tail -n 80 "$CATALINA_HOME"/logs/catalina.out 2>/dev/null || true
+          tail -n 40 "$CATALINA_HOME"/logs/localhost.*.log 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.tomcat == '11'
+        with:
+          name: rexxhttp-education-war
+          path: build/rexxhttp-education.war
+          retention-days: 7
+
+  release:
+    name: Add the .war to the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rexxhttp-education-war
+          path: ${{ runner.temp }}/war
+
+      # The "Windows installer" workflow creates the release; wait for it.
+      - name: Add it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=$GITHUB_REF_NAME
+          for i in $(seq 1 50); do
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            [ "$i" -lt 50 ] || { echo "::error title=Release::no release $tag after 50 minutes"; exit 1; }
+            sleep 60
+          done
+          war="$RUNNER_TEMP/war/rexxhttp-education.war"
+          gh release upload "$tag" "$war" --repo "$GITHUB_REPOSITORY" --clobber
+          sum=$(sha256sum "$war" | cut -d' ' -f1)
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          cat >> "$RUNNER_TEMP/notes.md" <<EOF
+
+          **For Tomcat (experimental):** \`rexxhttp-education.war\` is the same site as a web application for Tomcat 10.1 or 11; copy it into Tomcat's \`webapps\` folder and visit \`/rexxhttp-education/\`. It needs ooRexx on Tomcat's \`PATH\`. Built from this tag and checked under Tomcat 10.1 and 11 on Ubuntu by the "Tomcat" workflow. SHA-256: \`$sum\`
+          EOF
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
