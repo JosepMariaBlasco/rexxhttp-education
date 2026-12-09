@@ -85,12 +85,14 @@ Take a look at the [examples](examples/) (source code included).
 The copy of RexxHTTP
 --------------------
 
-[`src/`](src/) is a verbatim copy of the `src/` directory of
+[`src/`](src/) and [`tomcat/`](tomcat/) are verbatim copies of the
+`src/` and `tomcat/` directories of
 [RexxHTTP](https://github.com/JosepMariaBlasco/RexxHTTP), so that this
-package is all a student needs. The copy is never edited here: a change to
-the processor is made in RexxHTTP, and the copy is replaced whole.
+package is all a student needs: the processor, and its adapter for Tomcat.
+The copies are never edited here: a change is made in RexxHTTP, and the
+copies are replaced whole.
 
-The copy in this tree was taken from RexxHTTP commit `823d730`.
+The copies in this tree were taken from RexxHTTP commit `4e3891a`.
 
 Repository layout
 -----------------
@@ -105,6 +107,8 @@ Repository layout
 - [`examples/`](examples/) — the examples.
 - `install/` — the installers.
 - [`src/`](src/) — the copy of RexxHTTP.
+- [`tomcat/`](tomcat/) — the copy of RexxHTTP's adapter for Tomcat (not
+  served).
 - [`home-page.rex`](home-page.rex), `wrapper.rxl` — the home page of the
   sample site.
 - [`architecture.md`](architecture.md) — how the sample site works.

@@ -12,14 +12,14 @@ itself is developed in `JosepMariaBlasco/RexxHTTP`.
   a public history, forever, a pointer to a private conversation.
 - **Public wording.** Refer to the maintainer as Josep Maria.
 - **Language.** Everything in the repository is in English.
-- **`src/` is a verbatim copy** of the `src/` directory of
-  `JosepMariaBlasco/RexxHTTP`. Never edit it here. A change to the processor
-  is made in RexxHTTP; the copy is then replaced whole, in a commit of its
-  own that names the RexxHTTP commit it comes from, and `readme.md` ("The
-  copy of RexxHTTP") is updated in the same commit.
+- **`src/` and `tomcat/` are verbatim copies** of the `src/` and `tomcat/`
+  directories of `JosepMariaBlasco/RexxHTTP`. Never edit them here. A change
+  is made in RexxHTTP; the copies are then replaced whole, in a commit of
+  their own that names the RexxHTTP commit they come from, and `readme.md`
+  ("The copy of RexxHTTP") is updated in the same commit.
 - **The dependency goes one way.** This package depends on RexxHTTP;
   RexxHTTP knows nothing about this package.
-- **Not served.** `install/`, `docbook/`, `agents.md` and this file are kept
+- **Not served.** `install/`, `docbook/`, `tomcat/`, `agents.md` and this file are kept
   out of the document root by the installer (`HtdocsExclude`, in
   `install/InstallHelpers.cls`). A new top-level file that must not be
   served is added to that list.

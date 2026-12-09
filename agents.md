@@ -16,10 +16,11 @@ and [`architecture.md`](architecture.md) for how the sample site works.
 The copy of RexxHTTP
 --------------------
 
-[`src/`](src/) is a verbatim copy of the `src/` directory of RexxHTTP. Do
-not edit it here: a problem in the processor is reported and fixed in
-RexxHTTP, and the copy is then replaced whole, in a commit that names the
-RexxHTTP commit it comes from. `readme.md` records that commit.
+[`src/`](src/) and [`tomcat/`](tomcat/) are verbatim copies of the `src/`
+and `tomcat/` directories of RexxHTTP (the processor, and its adapter for
+Tomcat). Do not edit them here: a problem is reported and fixed in RexxHTTP,
+and the copies are then replaced whole, in a commit that names the RexxHTTP
+commit they come from. `readme.md` records that commit.
 
 The processor's own invariants (the frozen invocation contract, the
 resolution of `request~unknown`, lazy headers, the handling of conditions)
