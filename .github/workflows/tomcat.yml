@@ -158,32 +158,55 @@ jobs:
           chmod +x "$TOMCAT"/bin/*.sh
           "$TOMCAT/bin/catalina.sh" start
 
-      # "catalina.bat start" opens a console of its own, so that Tomcat
-      # outlives the step (a process sharing the step's console does not).
-      - name: Start Tomcat (Windows)
+      # On Windows, Tomcat does not outlive the step that starts it (measured:
+      # neither as "catalina.bat run" from PowerShell nor as "catalina.bat
+      # start"), so one step starts it, waits for the site and checks it.
+      - name: Start Tomcat and check the site (Windows)
         if: runner.os == 'Windows'
-        shell: cmd
-        run: call "%CATALINA_HOME%\bin\catalina.bat" start
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\tomcat-console.log"
+          $tomcat = Start-Process -FilePath "$env:CATALINA_HOME\bin\catalina.bat" -ArgumentList 'run' `
+            -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+          # 127.0.0.1, not localhost: localhost can be ::1 first.
+          $site = 'http://127.0.0.1:8080/rexxhttp-education'
+          $ok = $false
+          for ($i = 0; $i -lt 120 -and -not $ok; $i++) {
+            try { $ok = (Invoke-WebRequest "$site/" -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200 } catch { }
+            if (-not $ok) { Start-Sleep 1 }
+          }
+          if (-not $ok) {
+            echo "::error title=Tomcat::the site did not answer 200 in 120 s"
+            "Tomcat's process: exited = $($tomcat.HasExited)"
+            foreach ($u in "$site/css/rexx-light.css", "$site/", "$site/examples/hello-world-plain/") {
+              try { $r = Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 60; "$u -> $($r.StatusCode)" }
+              catch { "$u -> $($_.Exception.Message)" }
+            }
+            tasklist | Select-String -Pattern 'rexx|rxapi|java'
+            exit 1
+          }
+          & bash install/tomcat/test-war.sh "$site/"
+          exit $LASTEXITCODE
 
       - name: The site answers
+        if: runner.os != 'Windows'
         run: |
-          # 127.0.0.1, not localhost: on Windows, localhost can be ::1 first.
           site=http://127.0.0.1:8080/rexxhttp-education
           for i in $(seq 1 120); do
-            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site/")" = 200 ] && exit 0
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site/" || true)" = 200 ] && exit 0
             sleep 1
           done
           echo "::error title=Tomcat::the site did not answer 200 in 120 s"
           # What there is instead: a static file (Tomcat alone), a rexxlet
           # (Tomcat and ooRexx), and any rexx process left behind.
-          echo "== a static file"; curl -s -o /dev/null -w '%{http_code}\n' --max-time 20 "$site/css/rexx-light.css"
-          echo "== the home page"; curl -s -i --max-time 60 "$site/" | head -c 2000; echo
-          echo "== a plain rexxlet"; curl -s -i --max-time 60 "$site/examples/hello-world-plain/" | head -c 2000; echo
-          if [ "$RUNNER_OS" = Windows ]; then tasklist | grep -i -E 'rexx|rxapi|java' || true
-          else ps -ef | grep -i -E '[r]exx|[r]xapi' || true; fi
+          echo "== a static file"; curl -s -o /dev/null -w '%{http_code}\n' --max-time 20 "$site/css/rexx-light.css" || true
+          echo "== the home page"; curl -s -i --max-time 60 "$site/" | head -c 2000 || true; echo
+          echo "== a plain rexxlet"; curl -s -i --max-time 60 "$site/examples/hello-world-plain/" | head -c 2000 || true; echo
+          ps -ef | grep -i -E '[r]exx|[r]xapi|[j]ava' || true
           exit 1
 
       - name: Check the site
+        if: runner.os != 'Windows'
         run: sh install/tomcat/test-war.sh http://127.0.0.1:8080/rexxhttp-education/
 
       - name: Tomcat's log
