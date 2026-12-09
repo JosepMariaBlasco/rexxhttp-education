@@ -92,7 +92,7 @@ package is all a student needs: the processor, and its adapter for Tomcat.
 The copies are never edited here: a change is made in RexxHTTP, and the
 copies are replaced whole.
 
-The copies in this tree were taken from RexxHTTP commit `4e3891a`.
+The copies in this tree were taken from RexxHTTP commit `2e8f7d7`.
 
 Repository layout
 -----------------
