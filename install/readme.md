@@ -127,6 +127,20 @@ on Windows. The options:
 | `--root PATH` | Windows only. The same path that was given to the installer. |
 | `--help` | Show the options. |
 
+Under Tomcat (experimental)
+---------------------------
+
+The site also runs under Tomcat 10.1 or 11, as a web application:
+`rexxhttp-education.war`, attached to each release
+(<https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education.war>).
+Copy it into Tomcat's `webapps` folder and open
+`http://localhost:8080/rexxhttp-education/`; ooRexx's `rexx` must be on the
+`PATH` of the account that runs Tomcat. Apache is not needed. It is built
+by [`tomcat/build-war.rex`](tomcat/build-war.rex) with RexxHTTP's adapter
+(`../tomcat/`), and checked by [`tomcat/test-war.sh`](tomcat/test-war.sh),
+which the repository's "Tomcat" workflow runs on Linux. The book's chapter
+"The Site under Tomcat" has the details.
+
 The files
 ---------
 
@@ -143,6 +157,8 @@ The files
 - [`linux/`](linux/) — the script that tests the installation on Linux.
 - [`macos/`](macos/) — `install.command`, which looks at a Mac before
   installing, and the scripts that test the installation on macOS.
+- [`tomcat/`](tomcat/) — the site as a `.war` for Tomcat: `web.xml`,
+  `build-war.rex`, which builds it, and `test-war.sh`, which checks it.
 - [`windows/`](windows/) — the graphical installer for Windows: its NSIS
   source, the Apache it carries (`apache.pin`), `build.sh`, which builds
   it on Linux, and `test-installer.ps1`, which installs, checks and

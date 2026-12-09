@@ -43,7 +43,8 @@ is a program with windows and buttons; on Linux and macOS it is a command.</para
 If the machine already runs Apache, or if you want to place each piece
 yourself, the route is the installation by hand, which the
 <citetitle pubwork="chapter">Installation</citetitle> chapter of &RefBook;
-describes.</para>
+describes. To run the site under Tomcat instead of Apache, see
+<xref linkend="tomcat" xrefstyle="select:title"/>.</para>
 
 <section id="install-before"><title>Before You Start</title>
 <indexterm><primary>prerequisites</primary></indexterm>

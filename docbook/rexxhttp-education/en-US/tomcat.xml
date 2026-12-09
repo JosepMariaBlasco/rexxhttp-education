@@ -1,0 +1,129 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!DOCTYPE chapter PUBLIC "-//OASIS//DTD DocBook XML V4.5//EN" "http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd" [
+<!ENTITY % BOOK_ENTITIES SYSTEM "rexxhttp-education.ent">
+%BOOK_ENTITIES;
+]>
+<!--#########################################################################
+    #
+    # Description: RexxHTTP for Education: The Site under Tomcat
+    #
+    # This file is part of RexxHTTP for Education
+    # [See https://rexx.epbcn.com/rexxhttp-education/]
+    #
+    # Copyright (c) 2006-2026 Josep Maria Blasco <josep.maria.blasco@epbcn.com>
+    #
+    # Licensed under the Apache License, Version 2.0 (the "License");
+    # you may not use this file except in compliance with the License.
+    # You may obtain a copy of the License at
+    #
+    #     https://www.apache.org/licenses/LICENSE-2.0
+    #
+    # Unless required by applicable law or agreed to in writing, software
+    # distributed under the License is distributed on an "AS IS" BASIS,
+    # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    # See the License for the specific language governing permissions and
+    # limitations under the License.
+    #
+    #########################################################################
+-->
+<chapter id="tomcat"><title>The Site under Tomcat</title>
+<indexterm><primary>Tomcat</primary></indexterm>
+<indexterm><primary>WAR file</primary></indexterm>
+
+<para>Apache Tomcat runs Java web applications, and many courses teach it next
+to Apache. The site of this package runs under Tomcat too, as one file,
+<filename>rexxhttp-education.war</filename>: a web application that holds the
+site, RexxHTTP, and the adapter that lets Tomcat run rexxlets. The rexxlets,
+the examples and the source viewer work as they do under Apache.</para>
+
+<para>This is <emphasis role="bold">experimental</emphasis>: the
+<filename>.war</filename> is tested on Linux, with Tomcat 10.1 and 11, and not
+yet on Windows or macOS. The <citetitle pubwork="chapter">Running RexxHTTP under
+Tomcat</citetitle> chapter of &RefBook; describes the adapter.</para>
+
+<section id="tomcat-install"><title>Installing the Site in Tomcat</title>
+<indexterm><primary>Tomcat</primary><secondary>installing the site</secondary></indexterm>
+
+<para>You need Tomcat 10.1 or 11, with the Java it asks for, and &Rexx;, with
+its <command>rexx</command> on the <envar>PATH</envar> of the account that runs
+Tomcat. Apache is not needed.</para>
+
+<orderedlist>
+<listitem><para>Download <filename>rexxhttp-education.war</filename> from the
+package's releases on GitHub:
+<ulink url="https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education.war">https://github.com/JosepMariaBlasco/rexxhttp-education/releases/latest/download/rexxhttp-education.war</ulink>.</para></listitem>
+<listitem><para>Copy it into the <filename>webapps</filename> folder of
+Tomcat.</para></listitem>
+<listitem><para>Open
+<literal>http://localhost:8080/rexxhttp-education/</literal>. The welcome
+page of the site appears, as it does under Apache.</para></listitem>
+</orderedlist>
+
+<para>Tomcat unpacks the file into a folder of the same name,
+<filename>webapps/rexxhttp-education</filename>, and serves the site from
+there, under the address prefix
+<literal>/rexxhttp-education</literal>.</para>
+</section>
+
+<section id="tomcat-own"><title>Your Own Rexxlets</title>
+<indexterm><primary>rexxlet</primary><secondary>under Tomcat</secondary></indexterm>
+
+<para>A file with the extension <filename>.rxl</filename> in the unpacked
+folder is a rexxlet, as one in Apache's document root is: the
+<filename>first.rxl</filename> of
+<xref linkend="install-own" xrefstyle="select:title"/>, saved in
+<filename>webapps/rexxhttp-education</filename>, answers at
+<literal>http://localhost:8080/rexxhttp-education/first.rxl</literal>, and a
+<filename>hello/index.rxl</filename> there at
+<literal>http://localhost:8080/rexxhttp-education/hello/</literal>.</para>
+
+<para>Keep your rexxlets out of the unpacked folder if you install a new
+<filename>.war</filename>: Tomcat replaces the folder with the contents of the
+new file. A web application of your own, built with RexxHTTP's adapter, is the
+way to keep them; &RefBook; explains how.</para>
+</section>
+
+<section id="tomcat-differences"><title>What Is Different from Apache</title>
+
+<para>The rexxlets do not see a difference. Around them there are a few:</para>
+
+<itemizedlist>
+<listitem><para>The address has Tomcat's port, <literal>8080</literal> by
+default, and the prefix of the web application,
+<literal>/rexxhttp-education</literal>.</para></listitem>
+<listitem><para>The settings that the installer writes into Apache's
+configuration live in the web application's
+<filename>WEB-INF/web.xml</filename>: which files go through the Markdown
+renderer and the source viewer, the index files, and where
+<literal>::Requires</literal> looks.</para></listitem>
+<listitem><para>What RexxHTTP writes to its standard error goes to Tomcat's log
+(<filename>logs/</filename> in Tomcat's folder), not to Apache's
+<filename>error.log</filename>.</para></listitem>
+<listitem><para>A rexxlet that runs for more than five minutes is
+stopped.</para></listitem>
+</itemizedlist>
+</section>
+
+<section id="tomcat-uninstall"><title>Removing the Site</title>
+
+<para>Delete <filename>rexxhttp-education.war</filename> from Tomcat's
+<filename>webapps</filename> folder; Tomcat removes the unpacked folder with
+it.</para>
+</section>
+
+<section id="tomcat-build"><title>Building the <filename>.war</filename></title>
+<indexterm><primary>build-war.rex</primary></indexterm>
+
+<para>The <filename>.war</filename> of a release is built from the package by
+<filename>install/tomcat/build-war.rex</filename>, which needs a JDK 17 or later
+and Tomcat:</para>
+
+<programlisting>rexx install/tomcat/build-war.rex <replaceable>tomcat_folder</replaceable>
+</programlisting>
+
+<para>It leaves <filename>build/rexxhttp-education.war</filename>, with the
+same files the installers put in Apache's document root.
+<filename>install/tomcat/test-war.sh</filename> checks a deployed
+<filename>.war</filename> as the installers' tests check a site.</para>
+</section>
+</chapter>

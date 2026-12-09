@@ -33,6 +33,7 @@
 	<xi:include href="intro.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
 	<xi:include href="shorttut.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
 	<xi:include href="install.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
+	<xi:include href="tomcat.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
 	<xi:include href="tutorial.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
 	<xi:include href="examples.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />
 	<xi:include href="license.xml" xmlns:xi="http://www.w3.org/2001/XInclude" />

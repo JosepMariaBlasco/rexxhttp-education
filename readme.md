@@ -18,7 +18,7 @@ This package is RexxHTTP made ready for learning and teaching. It adds, to
 the processor itself:
 
 - installers for Windows, Linux and macOS that set up Apache and RexxHTTP on
-  a clean machine;
+  a clean machine, and the site as a `.war` for Tomcat (experimental);
 - a sample site that the installer plants and that explains itself: every
   page is a rexxlet whose source you can read from the page;
 - a set of examples, from a one-line greeting to a page that fetches data
