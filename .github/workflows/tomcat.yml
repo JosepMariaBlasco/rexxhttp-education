@@ -169,11 +169,19 @@ jobs:
 
       - name: The site answers
         run: |
+          site=http://localhost:8080/rexxhttp-education
           for i in $(seq 1 120); do
-            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/rexxhttp-education/)" = 200 ] && exit 0
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site/")" = 200 ] && exit 0
             sleep 1
           done
-          echo "::error title=Tomcat::the site did not answer in 120 s"
+          echo "::error title=Tomcat::the site did not answer 200 in 120 s"
+          # What there is instead: a static file (Tomcat alone), a rexxlet
+          # (Tomcat and ooRexx), and any rexx process left behind.
+          echo "== a static file"; curl -s -o /dev/null -w '%{http_code}\n' --max-time 20 "$site/css/rexx-light.css"
+          echo "== the home page"; curl -s -i --max-time 60 "$site/" | head -c 2000; echo
+          echo "== a plain rexxlet"; curl -s -i --max-time 60 "$site/examples/hello-world-plain/" | head -c 2000; echo
+          if [ "$RUNNER_OS" = Windows ]; then tasklist | grep -i -E 'rexx|rxapi' || true
+          else ps -ef | grep -i -E '[r]exx|[r]xapi' || true; fi
           exit 1
 
       - name: Check the site
