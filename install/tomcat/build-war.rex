@@ -54,9 +54,11 @@
     Call Fail "cannot copy" here"web.xml"
 
   -- 2. The adapter and the processor, and the .war (RexxHTTP's build.rex)
+  -- Called as a routine, with its arguments apart: through the shell, Windows
+  -- would hand it the quotes around the paths as part of them.
   builder = root || s"tomcat"s"build.rex"
-  Address System 'rexx "'builder'" "'catalina'" "'staging'" rexxhttp-education'
-  If rc <> 0 Then Call Fail "tomcat/build.rex failed"
+  Call (builder) catalina, staging, "rexxhttp-education"
+  If result \== 0 Then Call Fail "tomcat/build.rex failed"
   If SysFileCopy(root || s"tomcat"s"out"s"rexxhttp-education.war", war) <> 0 Then
     Call Fail "cannot copy the .war to" war
   Say "built:" war "("planted~items "files of the site)"
