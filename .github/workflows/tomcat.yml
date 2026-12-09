@@ -158,18 +158,17 @@ jobs:
           chmod +x "$TOMCAT"/bin/*.sh
           "$TOMCAT/bin/catalina.sh" start
 
-      # catalina.bat run, as a process of its own that outlives the step.
+      # "catalina.bat start" opens a console of its own, so that Tomcat
+      # outlives the step (a process sharing the step's console does not).
       - name: Start Tomcat (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $log = "$env:RUNNER_TEMP\tomcat-console.log"
-          Start-Process -FilePath "$env:CATALINA_HOME\bin\catalina.bat" -ArgumentList 'run' `
-            -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+        shell: cmd
+        run: call "%CATALINA_HOME%\bin\catalina.bat" start
 
       - name: The site answers
         run: |
-          site=http://localhost:8080/rexxhttp-education
+          # 127.0.0.1, not localhost: on Windows, localhost can be ::1 first.
+          site=http://127.0.0.1:8080/rexxhttp-education
           for i in $(seq 1 120); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$site/")" = 200 ] && exit 0
             sleep 1
@@ -180,12 +179,12 @@ jobs:
           echo "== a static file"; curl -s -o /dev/null -w '%{http_code}\n' --max-time 20 "$site/css/rexx-light.css"
           echo "== the home page"; curl -s -i --max-time 60 "$site/" | head -c 2000; echo
           echo "== a plain rexxlet"; curl -s -i --max-time 60 "$site/examples/hello-world-plain/" | head -c 2000; echo
-          if [ "$RUNNER_OS" = Windows ]; then tasklist | grep -i -E 'rexx|rxapi' || true
+          if [ "$RUNNER_OS" = Windows ]; then tasklist | grep -i -E 'rexx|rxapi|java' || true
           else ps -ef | grep -i -E '[r]exx|[r]xapi' || true; fi
           exit 1
 
       - name: Check the site
-        run: sh install/tomcat/test-war.sh http://localhost:8080/rexxhttp-education/
+        run: sh install/tomcat/test-war.sh http://127.0.0.1:8080/rexxhttp-education/
 
       - name: Tomcat's log
         if: always()

@@ -1,6 +1,6 @@
 #!/bin/sh
 # install/tomcat/test-war.sh URL -- checks rexxhttp-education.war, deployed in
-# a running Tomcat, at URL (e.g. http://localhost:8080/rexxhttp-education/).
+# a running Tomcat, at URL (e.g. http://127.0.0.1:8080/rexxhttp-education/).
 #
 # The same checks as the installers' tests where they apply (the home page,
 # the source viewer and its highlighting, the examples, readme.md, the book,
@@ -27,9 +27,9 @@ check() {   # check "what" status ["detail"]
   fi
 }
 
-page()    { curl -s --max-time 30 --noproxy localhost "$1" 2>/dev/null; }
-status()  { curl -s -o /dev/null -w '%{http_code}' --max-time 30 --noproxy localhost "$1" 2>/dev/null; }
-headers() { curl -s -D - -o /dev/null --max-time 30 --noproxy localhost "$1" 2>/dev/null; }
+page()    { curl -s --max-time 30 --noproxy localhost,127.0.0.1 "$1" 2>/dev/null; }
+status()  { curl -s -o /dev/null -w '%{http_code}' --max-time 30 --noproxy localhost,127.0.0.1 "$1" 2>/dev/null; }
+headers() { curl -s -D - -o /dev/null --max-time 30 --noproxy localhost,127.0.0.1 "$1" 2>/dev/null; }
 
 home=$(page "$url")
 echo "$home" | grep -q RexxHTTP
