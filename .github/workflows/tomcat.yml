@@ -1,6 +1,8 @@
 # The site under Tomcat: rexxhttp-education.war, built by
 # install/tomcat/build-war.rex with RexxHTTP's adapter (tomcat/), deployed in
-# Tomcat 10.1 and 11 on Ubuntu, and checked by install/tomcat/test-war.sh.
+# Tomcat, and checked by install/tomcat/test-war.sh: Tomcat 10.1 and 11 on
+# Ubuntu, Tomcat 11 on Windows Server 2022 and 2025 and on macOS (Apple
+# silicon and Intel). ooRexx is installed as the installers' workflows do it.
 #
 # Pushing a release tag also adds the .war to that release, once the
 # "Windows installer" workflow has created it:
@@ -8,7 +10,7 @@
 #
 # Nothing is pinned: ooRexx is SourceForge's newest build (what a student
 # installs, .github/oorexx-newest.sh), Tomcat the newest of each line on
-# Apache's download site. The adapter is experimental: Linux only, for now.
+# Apache's download site.
 
 name: Tomcat
 
@@ -34,25 +36,81 @@ permissions:
 
 jobs:
   test:
-    name: Tomcat ${{ matrix.tomcat }} on ubuntu-24.04
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    name: Tomcat ${{ matrix.tomcat }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        tomcat: ['10.1', '11']
+        include:
+          - { os: ubuntu-24.04,   tomcat: '10.1', oorexx: ubuntu2404.x86_64.deb }
+          - { os: ubuntu-24.04,   tomcat: '11',   oorexx: ubuntu2404.x86_64.deb }
+          - { os: windows-2022,   tomcat: '11',   oorexx: windows.x86_64.exe }
+          - { os: windows-2025,   tomcat: '11',   oorexx: windows.x86_64.exe }
+          - { os: macos-latest,   tomcat: '11',   oorexx: macos.arm64.x86_64.dmg }
+          - { os: macos-15-intel, tomcat: '11',   oorexx: macos.arm64.x86_64.dmg }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
 
       # SourceForge's newest build, found now: nothing is pinned.
       - name: Which ooRexx
-        run: bash .github/oorexx-newest.sh ubuntu2404.x86_64.deb
+        run: bash .github/oorexx-newest.sh ${{ matrix.oorexx }}
 
-      - name: ooRexx
+      # SourceForge can take ten minutes to hand a package over: keep it.
+      - name: ooRexx's package, kept from an earlier run
+        id: oorexx
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-package
+          key: oorexx-${{ matrix.oorexx }}-${{ env.OOREXX_REV }}
+
+      - name: ooRexx's package, downloaded
+        if: steps.oorexx.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-package" "$OOREXX_URL"
+
+      - name: ooRexx (Linux)
+        if: runner.os == 'Linux'
         run: |
-          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.deb" "$OOREXX_URL"
+          cp "$RUNNER_TEMP/oorexx-package" "$RUNNER_TEMP/oorexx.deb"
           sudo apt-get install -y -qq "$RUNNER_TEMP/oorexx.deb" > /dev/null
-          rexx -v
+          rexx -v | head -1
+
+      # As in the "Windows installer" workflow: the installer, silently; not
+      # Start-Process -Wait, which also waits for rxapi.
+      - name: ooRexx (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          Copy-Item "$env:RUNNER_TEMP\oorexx-package" "$env:RUNNER_TEMP\oorexx.exe"
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\oorexx.exe" -ArgumentList '/S' -PassThru
+          $null = $p.Handle
+          $p.WaitForExit()
+          $rexxHome = [Environment]::GetEnvironmentVariable('REXX_HOME', 'Machine')
+          if (-not $rexxHome) { echo "::error title=ooRexx::REXX_HOME is not set after the installation"; exit 1 }
+          Add-Content $env:GITHUB_PATH $rexxHome
+          & "$rexxHome\rexx.exe" -v | Select-Object -First 1
+
+      # As a user does it, and the "macOS installer" workflow: the folder of
+      # the disk image, dragged to Applications; its bin/ on the PATH.
+      - name: ooRexx (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          cp "$RUNNER_TEMP/oorexx-package" "$RUNNER_TEMP/oorexx.dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/oorexx-image" "$RUNNER_TEMP/oorexx.dmg" > /dev/null
+          rexx=$(find "$RUNNER_TEMP/oorexx-image" -type f -name rexx -perm +111 | head -1)
+          [ -n "$rexx" ] || { echo "::error title=ooRexx::no rexx executable in the disk image"; exit 1; }
+          top=$(dirname "$(dirname "$rexx")")
+          cp -R "$top" /Applications/
+          hdiutil detach "$RUNNER_TEMP/oorexx-image" > /dev/null
+          bin="/Applications/$(basename "$top")/bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          "$bin/rexx" -v | head -1
 
       - uses: actions/setup-java@v5
         with:
@@ -60,7 +118,8 @@ jobs:
           java-version: '21'
 
       # The newest Tomcat of the line, from Apache's download site (it keeps
-      # only the newest releases), checked against its SHA-512.
+      # only the newest releases), checked against its SHA-512. The .tar.gz
+      # carries catalina.sh and catalina.bat both, and every runner has tar.
       - name: Tomcat ${{ matrix.tomcat }}
         run: |
           set -eu
@@ -69,27 +128,52 @@ jobs:
           v=$(curl -sSfL --retry 5 --retry-all-errors "$base/" |
               grep -oE "v${{ matrix.tomcat }}\.[0-9]+(\.[0-9]+)?/" | tr -d v/ | sort -V | tail -1)
           [ -n "$v" ] || { echo "::error title=Tomcat::no ${{ matrix.tomcat }} release at $base"; exit 1; }
+          tmp=$RUNNER_TEMP
+          [ "$RUNNER_OS" = Windows ] && tmp=$(cygpath -u "$RUNNER_TEMP")
           tgz=apache-tomcat-$v.tar.gz
-          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$tgz" "$base/v$v/bin/$tgz"
-          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$tgz.sha512" "$base/v$v/bin/$tgz.sha512"
-          (cd "$RUNNER_TEMP" && echo "$(cut -d' ' -f1 "$tgz.sha512")  $tgz" | sha512sum -c -)
-          tar -xzf "$RUNNER_TEMP/$tgz" -C "$RUNNER_TEMP"
-          echo "CATALINA_HOME=$RUNNER_TEMP/apache-tomcat-$v" >> "$GITHUB_ENV"
-          echo "::notice title=Tomcat::Apache Tomcat $v"
+          curl -sSfL --retry 5 --retry-all-errors -o "$tmp/$tgz" "$base/v$v/bin/$tgz"
+          curl -sSfL --retry 5 --retry-all-errors -o "$tmp/$tgz.sha512" "$base/v$v/bin/$tgz.sha512"
+          want=$(cut -d' ' -f1 "$tmp/$tgz.sha512")
+          have=$(sha512sum "$tmp/$tgz" 2>/dev/null || shasum -a 512 "$tmp/$tgz"); have=${have%% *}
+          [ "$want" = "$have" ] || { echo "::error title=Tomcat::$tgz: SHA-512 mismatch"; exit 1; }
+          tar -xzf "$tmp/$tgz" -C "$tmp"
+          home="$RUNNER_TEMP/apache-tomcat-$v"
+          [ "$RUNNER_OS" = Windows ] && home=$(cygpath -w "$tmp/apache-tomcat-$v")
+          # CATALINA_HOME as the system names it (rexx, catalina.bat), and
+          # TOMCAT as bash names it.
+          echo "CATALINA_HOME=$home" >> "$GITHUB_ENV"
+          echo "TOMCAT=$tmp/apache-tomcat-$v" >> "$GITHUB_ENV"
+          echo "::notice title=Tomcat on ${{ matrix.os }}::Apache Tomcat $v"
           echo "Tomcat: **$v**" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build the .war
-        run: rexx install/tomcat/build-war.rex "$CATALINA_HOME"
-
-      - name: Deploy and start
         run: |
-          cp build/rexxhttp-education.war "$CATALINA_HOME/webapps/"
-          "$CATALINA_HOME/bin/catalina.sh" start
-          for i in $(seq 1 60); do
+          rexx -v | head -1
+          rexx install/tomcat/build-war.rex "$CATALINA_HOME"
+          cp build/rexxhttp-education.war "$TOMCAT/webapps/"
+
+      - name: Start Tomcat (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          chmod +x "$TOMCAT"/bin/*.sh
+          "$TOMCAT/bin/catalina.sh" start
+
+      # catalina.bat run, as a process of its own that outlives the step.
+      - name: Start Tomcat (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\tomcat-console.log"
+          Start-Process -FilePath "$env:CATALINA_HOME\bin\catalina.bat" -ArgumentList 'run' `
+            -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+
+      - name: The site answers
+        run: |
+          for i in $(seq 1 120); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/rexxhttp-education/)" = 200 ] && exit 0
             sleep 1
           done
-          echo "::error title=Tomcat::the site did not answer in 60 s"
+          echo "::error title=Tomcat::the site did not answer in 120 s"
           exit 1
 
       - name: Check the site
@@ -98,12 +182,16 @@ jobs:
       - name: Tomcat's log
         if: always()
         run: |
-          "$CATALINA_HOME/bin/catalina.sh" stop > /dev/null 2>&1 || true
-          tail -n 80 "$CATALINA_HOME"/logs/catalina.out 2>/dev/null || true
-          tail -n 40 "$CATALINA_HOME"/logs/localhost.*.log 2>/dev/null || true
+          tmp=$RUNNER_TEMP
+          [ "$RUNNER_OS" = Windows ] && tmp=$(cygpath -u "$RUNNER_TEMP")
+          for f in "$TOMCAT"/logs/catalina*.log "$TOMCAT"/logs/catalina.out \
+                   "$TOMCAT"/logs/localhost.*.log "$tmp"/tomcat-console.log*; do
+            [ -f "$f" ] && { echo "== $f"; tail -n 60 "$f"; }
+          done
+          true
 
       - uses: actions/upload-artifact@v4
-        if: matrix.tomcat == '11'
+        if: matrix.os == 'ubuntu-24.04' && matrix.tomcat == '11'
         with:
           name: rexxhttp-education-war
           path: build/rexxhttp-education.war
@@ -141,6 +229,6 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
           cat >> "$RUNNER_TEMP/notes.md" <<EOF
 
-          **For Tomcat (experimental):** \`rexxhttp-education.war\` is the same site as a web application for Tomcat 10.1 or 11; copy it into Tomcat's \`webapps\` folder and visit \`/rexxhttp-education/\`. It needs ooRexx on Tomcat's \`PATH\`. Built from this tag and checked under Tomcat 10.1 and 11 on Ubuntu by the "Tomcat" workflow. SHA-256: \`$sum\`
+          **For Tomcat (experimental):** \`rexxhttp-education.war\` is the same site as a web application for Tomcat 10.1 or 11; copy it into Tomcat's \`webapps\` folder and visit \`/rexxhttp-education/\`. It needs ooRexx on Tomcat's \`PATH\`. Built from this tag and checked by the "Tomcat" workflow under Tomcat 10.1 and 11 on Ubuntu and Tomcat 11 on Windows Server 2022 and 2025 and macOS. SHA-256: \`$sum\`
           EOF
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
