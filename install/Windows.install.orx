@@ -479,7 +479,7 @@
 --------------------------------------------------------------------------------
 -- Instead of enumerating what to deploy, copy the WHOLE package into htdocs
 -- and leave out only the scaffolding (see HtdocsExclude): install\, docbook\,
--- and the files that are about the repository. Everything else becomes the
+-- tomcat\ (the adapter for Tomcat), and the files that are about the repository. Everything else becomes the
 -- browsable sample web: the root index rexxlet, bin\ (page factory + the two
 -- action rexxlets), the stylesheets,
 -- the examples\ tree (sources highlighted on request by the viewer), src\ as a

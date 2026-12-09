@@ -70,6 +70,7 @@ check "and highlights it with the Rexx Parser" $? "The page begins: $(echo "$sou
 [ "$(status "${url}readme.md")" = 200 ];        check "readme.md is served (200)" $?
 [ "$(status "${url}book/index.html")" = 200 ];  check "the book is there, in HTML (200)" $?
 [ "$(status "${url}install/install.rex")" = 404 ]; check "install/ is not served (404)" $?
+[ "$(status "${url}tomcat/readme.md")" = 404 ];   check "tomcat/ is not served (404)" $?
 [ ! -e "$root/.git" ];                          check "the document root has no .git" $?
 [ ! -e "$root/.github" ];                       check "the document root has no .github" $?
 

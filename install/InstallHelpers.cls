@@ -607,9 +607,11 @@ BadArg:
 -- out), but the installer takes its source root from its own location, so it
 -- runs just as well from a git clone, and an install run from a clone must
 -- not serve the repository's history or its workflows. build is where
--- install/windows/build.sh leaves the Windows installer.
+-- install/windows/build.sh leaves the Windows installer. tomcat is the copy of
+-- RexxHTTP's adapter for Tomcat (Java sources and a build script): it builds
+-- the site's .war (install/tomcat/build-war.rex), and is no part of the site.
 ::Routine HtdocsExclude Public
-  Return "install docbook build"                  -
+  Return "install docbook build tomcat"           -
          ".git .github .gitattributes .gitignore" -
          "agents.md CLAUDE.md"
 

@@ -124,6 +124,7 @@ Check 'the examples index answers (200)' ((Status "${url}examples/") -eq '200')
 Check 'readme.md is served (200)' ((Status "${url}readme.md") -eq '200')
 Check 'the book is there, in HTML (200)' ((Status "${url}book/index.html") -eq '200')
 Check 'install/ is not served (404)' ((Status "${url}install/install.rex") -eq '404')
+Check 'tomcat/ is not served (404)' ((Status "${url}tomcat/readme.md") -eq '404')
 Check 'the server root has no .git' (-not (Test-Path -LiteralPath "$Root\htdocs\.git"))
 
 # --- What the installer leaves on the machine ------------------------------------
