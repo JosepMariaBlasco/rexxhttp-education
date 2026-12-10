@@ -94,6 +94,18 @@ copies are replaced whole.
 
 The copies in this tree were taken from RexxHTTP commit `31a7cb4`.
 
+The copy of mod_orx
+-------------------
+
+[`mod_orx/`](mod_orx/) is a verbatim copy of the files of
+[mod_orx](https://github.com/JosepMariaBlasco/mod_orx) that build its core:
+the Apache module that runs RexxHTTP without starting a process for every
+request. The installers use it when asked to (see
+[`install/readme.md`](install/readme.md)). The copy is never edited here: a
+change is made in mod_orx, and the copy is replaced whole.
+
+The copy in this tree was taken from mod_orx commit `8af9fa2`.
+
 Repository layout
 -----------------
 
@@ -109,6 +121,7 @@ Repository layout
 - [`src/`](src/) — the copy of RexxHTTP.
 - [`tomcat/`](tomcat/) — the copy of RexxHTTP's adapter for Tomcat (not
   served).
+- [`mod_orx/`](mod_orx/) — the copy of mod_orx's core (not served).
 - [`home-page.rex`](home-page.rex), `wrapper.rxl` — the home page of the
   sample site.
 - [`architecture.md`](architecture.md) — how the sample site works.
