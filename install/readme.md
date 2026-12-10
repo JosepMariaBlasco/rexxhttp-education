@@ -13,7 +13,7 @@ Apache is done by hand, as the manual's Installation chapter explains.
 What you need first
 -------------------
 
-- [ooRexx](https://www.oorexx.org/) 5.3.0 r13807 or later. The installer
+- [ooRexx](https://www.oorexx.org/) 5.3.0 r13934 or later. The installer
   checks it and does not install it.
 - `curl`, which Windows 10 and 11, macOS and most Linux systems already
   have.

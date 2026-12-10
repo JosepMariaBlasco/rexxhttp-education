@@ -59,7 +59,7 @@ The reference to RexxHTTP itself is another book, in RexxHTTP's repository.
 Environment
 -----------
 
-- **Minimum ooRexx version: 5.3.0 r13807.** From r13572 ooRexx carries the
+- **Minimum ooRexx version: 5.3.0 r13934.** From r13572 ooRexx carries the
   Rexx Parser (`parser.cls` and its `parser/` folder, in ooRexx's bin
   directory), which the viewers use to highlight (`ParserComponent`, in
   `bin/src-viewer.cls`). No stand-alone Parser.
