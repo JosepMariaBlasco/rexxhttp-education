@@ -25,8 +25,9 @@ commit they come from. `readme.md` records that commit.
 [`mod_orx/`](mod_orx/) is, in the same way, a verbatim copy of the files of
 [mod_orx](https://github.com/JosepMariaBlasco/mod_orx) that build its core
 (the Apache module and the host; not its tests, probes or mod_rexx layer).
-The Linux installer builds it on the student's machine when asked to
-(`--mod-orx`). Do not edit it here either: change mod_orx, then replace the
+With `--mod-orx`, the Linux installer builds it on the student's machine;
+the Windows installer carries binaries built from it by the "Windows
+installer" workflow (`install/windows/build.sh`, `MODORX_BIN`). Do not edit it here either: change mod_orx, then replace the
 copy whole, in a commit that names the mod_orx commit; `readme.md` records it.
 
 The processor's own invariants (the frozen invocation contract, the

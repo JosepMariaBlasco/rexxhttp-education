@@ -11,6 +11,12 @@
 # The installer carries two things: this package, as it is in the working
 # tree, and the Apache named in apache.pin, which is downloaded here and
 # checked against its SHA-256.
+#
+# With MODORX_BIN set to a directory that holds mod_orx's Windows binaries
+# (mod_orx.so and oorexx-host.exe, built by mod_orx/build.cmd against that
+# same Apache: the "Windows installer" workflow does it), it carries them too,
+# in install/windows/mod_orx, and the wizard offers to serve RexxHTTP through
+# mod_orx. Without it, the installer is built without that option.
 
 set -eu
 
@@ -48,6 +54,17 @@ else
   version=$(date +%Y.%m.%d)
 fi
 rm -rf "$pkg/.github" "$pkg/build"
+# 2b. mod_orx's binaries, when given.
+modorx=""
+if [ -n "${MODORX_BIN:-}" ]; then
+  for f in mod_orx.so oorexx-host.exe; do
+    [ -f "$MODORX_BIN/$f" ] || { echo "MODORX_BIN: $MODORX_BIN/$f not found" >&2; exit 1; }
+  done
+  mkdir -p "$pkg/install/windows/mod_orx"
+  cp "$MODORX_BIN/mod_orx.so" "$MODORX_BIN/oorexx-host.exe" "$pkg/install/windows/mod_orx/"
+  modorx="-DMODORX=1"
+  echo "With mod_orx's binaries, from $MODORX_BIN"
+fi
 version=${VERSION:-$version}
 # Windows wants four numbers in a file's version: YYYY.MM.DD gets a 0 as its
 # fourth, and YYYY.MM.DD.N (a second release on the same day) already has it.
@@ -64,6 +81,7 @@ makensis -V2 \
   "-DVERSION=$version" \
   "-DFILEVERSION=$fileversion" \
   "-DOUTFILE=$out/rexxhttp-education-setup.exe" \
+  $modorx \
   "$here/rexxhttp-education.nsi"
 
 ls -l "$out/rexxhttp-education-setup.exe"

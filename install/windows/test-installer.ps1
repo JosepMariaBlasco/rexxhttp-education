@@ -1,11 +1,12 @@
 # Install RexxHTTP for Education with its Windows installer, in silent mode,
 # check that the site works, uninstall it, and check that nothing is left.
 #
-#   test-installer.ps1 -Installer PATH -Mode service|user [-Root PATH]
+#   test-installer.ps1 -Installer PATH -Mode service|user [-Root PATH] [-ModOrx]
 #
 # -Mode service needs an elevated session (the installer then installs
 # Apache as a Windows service); -Mode user passes /USER, so that it can be
-# run from the same session. ooRexx must be installed.
+# run from the same session. -ModOrx passes /MODORX, and checks that
+# RexxHTTP is served by mod_orx. ooRexx must be installed.
 #
 # It is what the "Windows installer" workflow runs; it can be run by hand on
 # a machine that can be spared. Every failed check is reported, and the
@@ -15,7 +16,8 @@
 param(
   [Parameter(Mandatory)] [string] $Installer,
   [Parameter(Mandatory)] [ValidateSet('service', 'user')] [string] $Mode,
-  [string] $Root = ''
+  [string] $Root = '',
+  [switch] $ModOrx
 )
 
 $ErrorActionPreference = 'Continue'
@@ -79,11 +81,12 @@ $installLog = "$env:TEMP\rexxhttp-education-install.log"
 $uninstallLog = "$env:TEMP\rexxhttp-education-uninstall.log"
 Remove-Item -LiteralPath $installLog, $uninstallLog -ErrorAction SilentlyContinue
 
-Write-Host "=== Installing ($Mode) into $Root"
+Write-Host "=== Installing ($Mode$(if ($ModOrx) { ', mod_orx' })) into $Root"
 
 # /D= goes last, and takes no quotes even when the path has blanks.
 $arguments = @('/S')
 if ($Mode -eq 'user') { $arguments += '/USER' }
+if ($ModOrx) { $arguments += '/MODORX' }
 $arguments += "/D=$Root"
 # Not Start-Process -Wait: that also waits for every process the installer
 # leaves running, and Apache is one.
@@ -158,6 +161,23 @@ if ($Mode -eq 'service') {
   Check 'start.cmd starts it again' $up "Status $(Status $url). The page begins:`n$($again.Substring(0, [Math]::Min(400, $again.Length)))`n$(Tail "$Root\logs\error.log" 30)"
 }
 
+# A rexxlet that says which process ran it. As a CGI, every request is a new
+# process; under mod_orx, a small pool of host processes serves them all.
+$hello = "$Root\htdocs\hello"
+New-Item -ItemType Directory -Force -Path $hello | Out-Null
+Set-Content -LiteralPath "$hello\pid.rxl" -Value 'Say SysQueryProcess("PID")' -Encoding ascii
+$pids = @(1..12 | ForEach-Object { (Page "${url}hello/pid.rxl").Trim() } | Where-Object { $_ } | Sort-Object -Unique)
+$hostExe = "$Root\bin\oorexx-host.exe"
+if ($ModOrx) {
+  $hosts = @(Get-Process -Name oorexx-host -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $hostExe })
+  Check "mod_orx's host is running from the server root ($($hosts.Count) processes)" ($hosts.Count -gt 0) (Tail "$Root\logs\error.log" 30)
+  Check 'the module is in modules\' (Test-Path -LiteralPath "$Root\modules\mod_orx.so")
+  Check "rexxlets run in mod_orx's pool (12 requests, $($pids.Count) processes)" (($pids.Count -ge 1) -and ($pids.Count -le 8)) "Answers: $($pids -join ', ')"
+} else {
+  Check "rexxlets run as CGIs (12 requests, $($pids.Count) processes)" ($pids.Count -eq 12) "Answers: $($pids -join ', ')"
+}
+Remove-Item -Recurse -Force -LiteralPath $hello -ErrorAction SilentlyContinue
+
 Write-Host "--- Apache's error log:"
 Write-Host (Tail "$Root\logs\error.log" 40)
 Write-Host "---"
@@ -191,6 +211,8 @@ if ($Mode -eq 'service') {
 }
 $stray = @(Get-Process -Name httpd -ErrorAction SilentlyContinue)
 Check 'no httpd.exe is left running' ($stray.Count -eq 0)
+$strayHosts = @(Get-Process -Name oorexx-host -ErrorAction SilentlyContinue)
+Check 'no oorexx-host.exe is left running' ($strayHosts.Count -eq 0)
 
 Write-Host ''
 if ($script:failures -eq 0) {

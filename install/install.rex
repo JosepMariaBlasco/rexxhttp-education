@@ -27,7 +27,7 @@
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version                                             */
 /* 20261130    1.1  Windows: --apache-zip, --port auto                        */
-/* 20261210    1.2  Linux: --mod-orx                                          */
+/* 20261210    1.2  --mod-orx (Linux, Windows)                                */
 /*                                                                            */
 /******************************************************************************/
 
@@ -104,13 +104,14 @@ Usage:
                 (80 on Windows/Linux, 8080 on macOS). Install only.
                 Windows only: "--port auto" takes 80 if it is free, or else
                 the first free port of 8080 to 8089.
-  --mod-orx     Linux only, for now: serve RexxHTTP through mod_orx, an
-                Apache module that runs it without starting a process for
-                every request (several times faster). It is built here,
+  --mod-orx     Serve RexxHTTP through mod_orx, an Apache module that runs
+                it without starting a process for every request (several
+                times faster). Not on macOS yet. On Linux it is built here,
                 from the package's copy, with the compiler and Apache's
                 development files, which the installer adds (and the
-                uninstall takes away again). mod_orx is in beta: without
-                this option, RexxHTTP runs as a CGI, as before.
+                uninstall takes away again); on Windows it comes built with
+                the graphical installer. mod_orx is in beta: without this
+                option, RexxHTTP runs as a CGI, as before.
 
 Windows only (on Windows, the graphical installer of RexxHTTP for Education
 does all of this for you; this script is what it runs):

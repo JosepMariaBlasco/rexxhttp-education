@@ -47,6 +47,9 @@
 /* 20261130    1.1  --apache-zip; no more reading of Apache Lounge's download */
 /*                  page. --port auto. A --user install listens on 127.0.0.1  */
 /*                  only, and gets a stop.cmd beside its start.cmd.           */
+/* 20261210         --mod-orx: mod_orx's binaries (from the graphical         */
+/*                  installer) serve RexxHTTP; ooRexx's folder on Apache's    */
+/*                  PATH (start.cmd, or the service's environment).           */
 /*                                                                            */
 /******************************************************************************/
 
@@ -93,6 +96,14 @@
   uninstall  = (opts~mode == "uninstall")
   keepApache = opts~keepApache
   userMode   = opts~user
+  modOrx     = opts~modOrx
+
+  -- mod_orx's binaries, with --mod-orx: built by the repository's "Windows
+  -- installer" workflow and carried by the graphical installer, in
+  -- install\windows\mod_orx (a student has no compiler). They go to Apache's
+  -- modules\ and bin\, where mod_orx looks for its host by default.
+  modOrxBin = .File~new(.Context~package~name)~parentFile~absolutePath -
+              || "\windows\mod_orx"
 
   -- A --user install roots under the user's home (no elevation, no service),
   -- for people who cannot write to C:\ or register services -- students on
@@ -136,6 +147,18 @@
   If uninstall Then
     Return Uninstall(assumeYes, keepApache, userMode, serverRoot, apacheBin, -
                      cgiBinDir, confFile, extraConf, sources)
+
+  -- With --mod-orx, the binaries must be here: they come with the graphical
+  -- installer, not with the package's ZIP.
+  If modOrx Then Do
+    If \SysFileExists(modOrxBin"\mod_orx.so") | -
+       \SysFileExists(modOrxBin"\oorexx-host.exe") Then Do
+      Say "ERROR: --mod-orx needs mod_orx's binaries for Windows in" modOrxBin"."
+      Say "  They come with the graphical installer"
+      Say "  (rexxhttp-education-setup.exe), not with the package's ZIP."
+      Return 1
+    End
+  End
 
   Say
   Say "RexxHTTP for Education: installer for Windows"
@@ -329,6 +352,8 @@
     Say "  - download and unpack Apache into" serverRoot
   Say "  - enable cgi + actions and the RexxHTTP handler via an Include"
   Say "  - deploy the RexxHTTP sources to" cgiBinDir
+  If modOrx Then
+    Say "  - serve RexxHTTP through mod_orx (modules\mod_orx.so, bin\oorexx-host.exe)"
   If userMode Then
     Say "  - start Apache in its own window (no service), and smoke-test it"
   Else
@@ -435,6 +460,10 @@
   -- self-references use the right port.
   If port \== 80 Then
     frag = frag~changeStr("ServerName localhost", "ServerName localhost:"port)
+  -- With --mod-orx, mod_orx's recipe goes at the end of the same fragment,
+  -- so that it comes and goes with it.
+  If modOrx Then
+    frag = frag || "0D0A"x || .Resources~OrxConf~makeString("L", "0D0A"x) || "0D0A"x
   Call CharOut extraConf, frag
   Call Stream extraConf, "C", "Close"
 
@@ -473,6 +502,27 @@
   rexxExe = .RexxInfo~executable~absolutePath~changeStr("\", "/")
   Call PinShebang cgiBinDir"\RexxHTTP.rex", '#!"'rexxExe'"'
   Say "  OK."
+
+--------------------------------------------------------------------------------
+-- Step 11b: mod_orx, with --mod-orx                                          --
+--------------------------------------------------------------------------------
+-- The module and its host, from the graphical installer's binaries. The host
+-- loads rexx.dll, which it finds on the PATH Apache runs with; ooRexx's
+-- folder is put there in Step 13 (start.cmd, or the service's environment),
+-- since Apache may run with an environment from before ooRexx was installed.
+
+  rexxDir = .RexxInfo~executable~parent
+  If modOrx Then Do
+    Say "Installing mod_orx..."
+    Call SysFileCopy modOrxBin"\mod_orx.so", serverRoot"\modules\mod_orx.so"
+    copied = (result == 0)
+    Call SysFileCopy modOrxBin"\oorexx-host.exe", serverRoot"\bin\oorexx-host.exe"
+    If \copied | result \== 0 Then Do
+      Say "  ERROR: failed to copy mod_orx's binaries into" serverRoot"."
+      Return 1
+    End
+    Say "  OK."
+  End
 
 --------------------------------------------------------------------------------
 -- Step 12: Populate the document root (exclusion model)                      --
@@ -533,6 +583,10 @@
     cmd~lineout("rem Start RexxHTTP's Apache (user-level install, no service).")
     cmd~lineout("rem A minimized window opens; close it," -
                 "or run stop.cmd, to stop the server.")
+    -- With mod_orx, its host needs rexx.dll: ooRexx's folder goes first on
+    -- the PATH Apache inherits.
+    If modOrx Then
+      cmd~lineout('set "PATH='rexxDir';%PATH%"')
     -- /d: Apache starts in its own server root, whatever directory the
     -- launcher was run from, so that it keeps no other directory in use.
     cmd~lineout('start "'ApacheWindowTitle()'" /min /d "'serverRoot'"' -
@@ -583,6 +637,19 @@
       Say "  ERROR: could not register the Apache service (httpd -k install)."
       Say "  Make sure this console is elevated (Run as administrator)."
       Return 1
+    End
+    -- With mod_orx, its host needs rexx.dll. A service gets the machine's
+    -- environment as it was when Windows started, which may be from before
+    -- ooRexx was installed: the service's own Environment value puts ooRexx's
+    -- folder first on its PATH.
+    If modOrx Then Do
+      Address System 'reg add "HKLM\SYSTEM\CurrentControlSet\Services\Apache2.4"' -
+                     '/v Environment /t REG_MULTI_SZ /f' -
+                     '/d "PATH='rexxDir';'Value("PATH", , "ENVIRONMENT")'" >nul'
+      If RC \== 0 Then Do
+        Say "  ERROR: could not set the Apache service's environment for mod_orx."
+        Return 1
+      End
     End
     Address System "cmd /c """ || apacheBin || """ -k start >nul 2>&1"
     If RC \== 0 Then Do
@@ -648,8 +715,10 @@
       -- "" and no PORT key is written.
       If port == 80 Then manifestPort = ""
                     Else manifestPort = port
+      If modOrx Then modOrxRecord = "yes"
+                Else modOrxRecord = ""
       Call WriteManifest ManifestPath("Windows", mgmtDir), serverRoot, -
-                         manifestPort
+                         manifestPort, modOrxRecord
       -- The htdocs manifest: the files planted in htdocs under the exclusion
       -- model, so the uninstall retires exactly those and leaves operator files
       -- untouched. It lives beside the main manifest in the management
@@ -704,10 +773,17 @@
     Call SysSleep 1
   End
 
+  -- With mod_orx, the page must also have come from it: its host is running
+  -- (Apache starts it when it starts).
+  hostUp = 1
+  If modOrx Then hostUp = (ModOrxHostPids(serverRoot) \== "")
+
   Say
-  If body~caselessContains("RexxHTTP") Then Do
+  If body~caselessContains("RexxHTTP"), hostUp Then Do
     Say "============================================================"
     Say " SUCCESS: RexxHTTP for Education is installed and running."
+    If modOrx Then
+      Say " RexxHTTP is served through mod_orx."
     Say "============================================================"
     Say
     Say " Open it in a browser at:  " || baseUrl"/"
@@ -761,6 +837,8 @@
     Say " WARNING: install finished, but the smoke test did not return"
     Say " the expected output. " || baseUrl"/ returned:"
     Say "   " || body~strip~left(200)
+    If \hostUp Then
+      Say " mod_orx's host (oorexx-host.exe) is not running."
     Say " Check" serverRoot"\logs\error.log and the config fragment."
     Say "============================================================"
     Return 1
@@ -870,6 +948,9 @@ Uninstall: Procedure
       Call SysSleep 0.5
       Say "  OK."
     End
+    -- mod_orx's host ends with Apache; make sure no process of this install's
+    -- host is left holding its files (there is none without mod_orx).
+    Call StopModOrxHost serverRoot
     -- The management directory this uninstaller runs from lives under
     -- %ProgramData%, OUTSIDE this tree, and the launcher put the CMD session
     -- at a neutral cwd (C:\) before we ran -- so nothing here is a live
@@ -945,6 +1026,19 @@ Uninstall: Procedure
   Call SysSleep 1
   Say "  OK."
 
+  -- mod_orx, if the install added it: Apache no longer loads it (it was in
+  -- the fragment); its host, its binaries and the service's environment go.
+  modOrxRecord = ReadManifestModOrx(ManifestPath("Windows", mgmtDir))
+  If modOrxRecord~word(1) == "yes" Then Do
+    Say "Removing mod_orx..."
+    Call StopModOrxHost serverRoot
+    Address System "cmd /c del /q """ || serverRoot"\modules\mod_orx.so" || """ >nul 2>&1"
+    Address System "cmd /c del /q """ || serverRoot"\bin\oorexx-host.exe" || """ >nul 2>&1"
+    Address System 'reg delete "HKLM\SYSTEM\CurrentControlSet\Services\Apache2.4"' -
+                   '/v Environment /f >nul 2>&1'
+    Say "  OK."
+  End
+
   Say
   Say "============================================================"
   Say " RexxHTTP removed. The Apache tree at" serverRoot
@@ -956,6 +1050,38 @@ Uninstall: Procedure
   -- itself and the directory afterwards, from a detached child).
   Call RemoveMgmtDir serverRoot
   Return 0
+
+/******************************************************************************/
+/* ModOrxHostPids: the process ids of mod_orx's host processes that run from  */
+/* this server root (oorexx-host.exe in its bin\), blank-separated, or "".    */
+/* Other installs' hosts, if any, are not counted.                            */
+/******************************************************************************/
+ModOrxHostPids: Procedure
+  Use Strict Arg serverRoot
+  host = (serverRoot"\bin\oorexx-host.exe")~changeStr("'", "''")
+  ps = "Get-Process -Name oorexx-host -ErrorAction SilentlyContinue |" -
+       "Where-Object { $_.Path -eq '"host"' } | ForEach-Object { $_.Id }"
+  out = .Array~new
+  Address System 'powershell -NoProfile -Command "'ps'"' -
+    With Output Using (out) Error Using (.Array~new)
+  pids = ""
+  Do line Over out
+    If line~strip~dataType("W") Then pids = pids line~strip
+  End
+  Return pids~strip
+
+/******************************************************************************/
+/* StopModOrxHost: end mod_orx's host processes of this server root, if any   */
+/* are left (they end with Apache; this is a safety net before files are      */
+/* deleted). Nothing happens without mod_orx.                                 */
+/******************************************************************************/
+StopModOrxHost: Procedure
+  Use Strict Arg serverRoot
+  Do pid Over ModOrxHostPids(serverRoot)~makeArray(" ")
+    Address System "cmd /c taskkill /f /pid" pid ">nul 2>&1"
+  End
+  If ModOrxHostPids(serverRoot) \== "" Then Call SysSleep 1
+  Return
 
 /******************************************************************************/
 /* RemoveMgmtDir: empty the %ProgramData% management directory of everything  */
@@ -1236,6 +1362,21 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
     # keep-apache path). With nothing to set, the line vanishes.
 %SETENV%
 </Directory>
+::END
+
+-- mod_orx's configuration, with --mod-orx, appended to the fragment above:
+-- the recipe of mod_orx's README. The one URL that the Action names goes to
+-- mod_orx's handler; the host is bin\oorexx-host.exe, where mod_orx looks for
+-- it by default. No OoRexxPreload: for RexxHTTP's classes it gains nothing
+-- measurable (mod_orx's README, "Preloading packages").
+::Resource OrxConf
+# mod_orx: RexxHTTP runs in a pool of ooRexx processes that Apache keeps
+# alive, instead of as a CGI. Installed by RexxHTTP for Education's
+# installer (--mod-orx).
+LoadModule orx_module modules/mod_orx.so
+<Location "/cgi-bin/RexxHTTP.rex">
+    SetHandler oorexx-cgi
+</Location>
 ::END
 
 ::Requires "InstallHelpers.cls"

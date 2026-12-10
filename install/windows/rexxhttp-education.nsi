@@ -31,6 +31,8 @@
 ;             administrator.
 ;   /PORT=N   The port Apache listens on. By default, 80 if it is free, or
 ;             else the first free port of 8080 to 8089.
+;   /MODORX   Serve RexxHTTP through mod_orx (install.rex --mod-orx), when
+;             this installer carries it. With the wizard, a check box.
 ;   /D=PATH   Where to install (the last argument, with no quotes even when
 ;             the path has blanks). By default, C:\Apache24 for the machine
 ;             and %USERPROFILE%\Apache24 for the current user.
@@ -53,6 +55,8 @@
 ;                   second release on the same day, YYYY.MM.DD.N
 ;   FILEVERSION     the same with four numbers, as Windows wants it
 ;   OUTFILE         the installer to write
+;   MODORX          defined when the package carries mod_orx's binaries
+;                   (install/windows/mod_orx): the wizard then offers it
 
 !ifndef PKGDIR
   !error "PKGDIR is not defined: build this installer with build.sh"
@@ -130,6 +134,10 @@ Var VCFound       ; its version, or ""
 Var RexxArgs      ; scratch: the arguments of the Rexx program to run
 Var RexxLog       ; scratch: where its output goes in silent mode
 Var CanRemove     ; uninstaller: 1 when $INSTDIR is one of our installations
+Var ModOrx        ; 1 to serve RexxHTTP through mod_orx (install.rex --mod-orx)
+!ifdef MODORX
+Var ModOrxBox     ; its check box, on the "Options" page
+!endif
 
 ; Controls of the "Checking your computer" page.
 Var RexxStatus
@@ -150,6 +158,10 @@ Var VCButton
 !insertmacro MUI_PAGE_LICENSE "${PKGDIR}/LICENSE"
 
 Page custom ChecksPage ChecksLeave
+
+!ifdef MODORX
+Page custom OptionsPage OptionsLeave
+!endif
 
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY
@@ -329,6 +341,14 @@ Function .onInit
   ${OrIf} $PortArg == ""
     StrCpy $PortArg "auto"
   ${EndIf}
+  StrCpy $ModOrx 0
+  !ifdef MODORX
+    ClearErrors
+    ${GetOptions} $R0 "/MODORX" $R1
+    ${IfNot} ${Errors}
+      StrCpy $ModOrx 1
+    ${EndIf}
+  !endif
 
   ${If} $Mode == "service"
     SetShellVarContext all
@@ -515,6 +535,36 @@ Function DirectoryLeave
   ${EndIf}
 FunctionEnd
 
+!ifdef MODORX
+; The options: for now, whether RexxHTTP runs through mod_orx. Off by
+; default, while mod_orx is in beta.
+Function OptionsPage
+  !insertmacro MUI_HEADER_TEXT "Options" "How Apache runs your Rexx programs."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateCheckbox} 0 0 100% 12u "Serve RexxHTTP through mod_orx (faster; beta)"
+  Pop $ModOrxBox
+  ${If} $ModOrx == 1
+    ${NSD_Check} $ModOrxBox
+  ${EndIf}
+  ${NSD_CreateLabel} 12u 18u 95% 64u "By default, Apache starts a new ooRexx process for every request (CGI). With mod_orx, an Apache module, a few ooRexx processes stay alive and serve every request: several times faster. The site, the examples and your own programs work in the same way.$\r$\n$\r$\nmod_orx is new, and still in beta. Leave this unchecked if you are not sure."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function OptionsLeave
+  ${NSD_GetState} $ModOrxBox $0
+  ${If} $0 == ${BST_CHECKED}
+    StrCpy $ModOrx 1
+  ${Else}
+    StrCpy $ModOrx 0
+  ${EndIf}
+FunctionEnd
+!endif
+
 Function OpenSite
   ${If} $Mode == "user"
     ExecShell "open" "$INSTDIR\open.cmd" "" SW_SHOWMINIMIZED
@@ -545,6 +595,9 @@ Section "Install"
   StrCpy $RexxArgs '"$PLUGINSDIR\pkg\install\install.rex" --yes --root "$INSTDIR" --apache-zip "$PLUGINSDIR\apache.zip" --port $PortArg'
   ${If} $Mode == "user"
     StrCpy $RexxArgs "$RexxArgs --user"
+  ${EndIf}
+  ${If} $ModOrx == 1
+    StrCpy $RexxArgs "$RexxArgs --mod-orx"
   ${EndIf}
   StrCpy $RexxLog "$TEMP\rexxhttp-education-install.log"
   !insertmacro RunRexx

@@ -1,6 +1,9 @@
 # The Windows installer (install/windows): built on Linux with NSIS, then
 # installed, checked and uninstalled on Windows, both ways: for the machine
-# (Apache as a Windows service) and for the current user (no service).
+# (Apache as a Windows service) and for the current user (no service), each
+# as a CGI and with mod_orx (/MODORX). mod_orx's binaries are built first, on
+# Windows, from the package's copy (mod_orx/), against the Apache the
+# installer carries (apache.pin) and the API of SourceForge's newest ooRexx.
 #
 # Pushing a tag publishes a release: the installer is built with the tag's
 # version, tested like any other, and, only if every check passes, attached
@@ -18,6 +21,7 @@ on:
     paths:
       - 'install/**'
       - 'src/**'
+      - 'mod_orx/**'
       - 'bin/**'
       - 'home-page.rex'
       - 'wrapper.rxl'
@@ -29,12 +33,82 @@ permissions:
   contents: read
 
 jobs:
+  modorx:
+    name: Build mod_orx for Windows
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Apache the installer carries, for its headers and import libraries.
+      - name: Apache (apache.pin)
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $pin = @{}
+          Get-Content install\windows\apache.pin | Where-Object { $_ -match '^([A-Z_]+)=(.*)$' } | ForEach-Object { $pin[$Matches[1]] = $Matches[2] }
+          curl.exe -sSfL --retry 3 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o "$env:RUNNER_TEMP\httpd.zip" $pin.APACHE_ZIP_URL
+          $sha = (Get-FileHash "$env:RUNNER_TEMP\httpd.zip" -Algorithm SHA256).Hash.ToLower()
+          if ($sha -ne $pin.APACHE_ZIP_SHA256) { echo "::error title=Apache::SHA-256 $sha is not the one in apache.pin"; exit 1 }
+          Expand-Archive "$env:RUNNER_TEMP\httpd.zip" "$env:RUNNER_TEMP\apache" -Force
+          $h = Get-ChildItem "$env:RUNNER_TEMP\apache" -Recurse -Filter httpd.exe | Select-Object -First 1
+          "APACHE=$($h.Directory.Parent.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          echo "::notice title=Apache::$(& $h.FullName -v | Select-Object -First 1)"
+
+      # ooRexx's API (its api folder), from the installer a student uses.
+      - name: Which ooRexx
+        shell: bash
+        run: bash .github/oorexx-newest.sh windows.x86_64.exe
+
+      - name: ooRexx's installer, kept from an earlier run
+        id: oorexx
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx.exe
+          key: oorexx-windows-x86_64-${{ env.OOREXX_REV }}
+
+      - name: ooRexx's installer, downloaded
+        if: steps.oorexx.outputs.cache-hit != 'true'
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$env:RUNNER_TEMP\oorexx.exe" "$env:OOREXX_URL"
+
+      - name: ooRexx, with its installer
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\oorexx.exe" -ArgumentList '/S' -PassThru
+          $null = $p.Handle
+          $p.WaitForExit()
+          $rexxHome = [Environment]::GetEnvironmentVariable('REXX_HOME', 'Machine')
+          if (-not (Test-Path "$rexxHome\api\oorexxapi.h")) { echo "::error title=ooRexx::no api\oorexxapi.h under REXX_HOME ($rexxHome)"; exit 1 }
+          "OOREXX=$rexxHome" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Build
+        shell: cmd
+        run: mod_orx\build.cmd "%OOREXX%" "%APACHE%"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod_orx-windows
+          path: |
+            mod_orx/build/mod_orx.so
+            mod_orx/build/oorexx-host.exe
+          if-no-files-found: error
+
   build:
     name: Build the installer
+    needs: modorx
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: mod_orx-windows
+          path: ${{ runner.temp }}/mod_orx
 
       - name: NSIS
         run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
@@ -46,7 +120,7 @@ jobs:
           case "$GITHUB_REF" in
             refs/tags/v*) export VERSION="${GITHUB_REF_NAME#v}" ;;
           esac
-          sh install/windows/build.sh "$RUNNER_TEMP/out"
+          MODORX_BIN="$RUNNER_TEMP/mod_orx" sh install/windows/build.sh "$RUNNER_TEMP/out"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -142,6 +216,22 @@ jobs:
         timeout-minutes: 12
         run: |
           & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode user -Root "$env:USERPROFILE\My Web Server\Apache24"
+          exit $LASTEXITCODE
+
+      - name: With mod_orx, for the machine (Apache as a service)
+        if: always()
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode service -ModOrx
+          exit $LASTEXITCODE
+
+      - name: With mod_orx, for the current user, in a path with blanks
+        if: always()
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          & install\windows\test-installer.ps1 -Installer "$env:RUNNER_TEMP\setup\rexxhttp-education-setup.exe" -Mode user -ModOrx -Root "$env:USERPROFILE\My Web Server\Apache24"
           exit $LASTEXITCODE
 
   release:

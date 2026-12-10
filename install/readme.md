@@ -39,13 +39,17 @@ there, and says yes to everything else for you.
   the machine, into `C:\Apache24`: Apache runs as a Windows service and
   starts with Windows.
 
+Its Options page offers to serve RexxHTTP through mod_orx, faster than the
+default CGI (see "Faster, with mod_orx" below); it is unchecked by default.
+
 Apache listens on port 80 if it is free, or else on the first free port of
 8080 to 8089; the installer tells you the address. To remove everything,
 use Uninstall in the Start menu, or "Installed apps" in Windows's settings.
 
 The installer can run unattended: `rexxhttp-education-setup.exe /S`, with
 `/USER` (install for the current user even when started as an
-administrator), `/PORT=N` and, last, `/D=PATH` (where to install). Its
+administrator), `/PORT=N`, `/MODORX` (serve RexxHTTP through mod_orx) and,
+last, `/D=PATH` (where to install). Its
 source, and how to build it, are in [`windows/`](windows/); the installer
 that is published is built, tested on Windows and attached to a
 [release](https://github.com/JosepMariaBlasco/rexxhttp-education/releases)
@@ -77,7 +81,7 @@ anything. The options:
 |---|---|
 | `--yes` | Answer "yes" to every question. |
 | `--port N` | Have Apache listen on port N instead of the default (80 on Linux, 8080 on macOS). |
-| `--mod-orx` | Linux only, for now: serve RexxHTTP through mod_orx (see below). |
+| `--mod-orx` | Serve RexxHTTP through mod_orx (see below). Not on macOS yet. |
 | `--help` | Show the options. |
 
 What it does on each system:
@@ -90,7 +94,7 @@ What it does on each system:
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.
 
-### Faster, with mod_orx (Linux)
+### Faster, with mod_orx
 
 By default, Apache runs RexxHTTP as a CGI: a new ooRexx process for every
 request. With `--mod-orx`, the installer serves it through
@@ -103,7 +107,12 @@ and your own rexxlets work as before. mod_orx is in beta.
 rexx install.rex --mod-orx
 ```
 
-mod_orx is built on your machine, from the package's copy of it
+On Windows, the graphical installer carries mod_orx already built: check
+the box on its Options page (or pass `/MODORX`). ooRexx's folder is put on
+the `PATH` that Apache runs with (in `start.cmd`, or in the environment of
+the Apache service), because mod_orx needs ooRexx's `rexx.dll`.
+
+On Linux, mod_orx is built on your machine, from the package's copy of it
 (`../mod_orx/`), against your Apache and your ooRexx (whose API headers come
 with ooRexx's packages). For that the installer also installs Apache's
 development files and a compiler (`apache2-dev`, `g++`, `make`); the
