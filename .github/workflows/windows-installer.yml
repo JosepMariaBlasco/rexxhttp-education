@@ -46,7 +46,7 @@ jobs:
         timeout-minutes: 5
         run: |
           $pin = @{}
-          Get-Content install\windows\apache.pin | Where-Object { $_ -match '^([A-Z_]+)=(.*)$' } | ForEach-Object { $pin[$Matches[1]] = $Matches[2].Trim() }
+          Get-Content install\windows\apache.pin | Where-Object { $_ -match '^([A-Z0-9_]+)=(.*)$' } | ForEach-Object { $pin[$Matches[1]] = $Matches[2].Trim() }
           curl.exe -sSfL --retry 3 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o "$env:RUNNER_TEMP\httpd.zip" $pin.APACHE_ZIP_URL
           $sha = (Get-FileHash "$env:RUNNER_TEMP\httpd.zip" -Algorithm SHA256).Hash.ToLower()
           if ($sha -ne $pin.APACHE_ZIP_SHA256) { echo "::error title=Apache::SHA-256 $sha is not the one in apache.pin"; exit 1 }
