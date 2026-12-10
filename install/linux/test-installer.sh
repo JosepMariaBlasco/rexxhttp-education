@@ -2,12 +2,14 @@
 # Install RexxHTTP for Education on Linux (Debian, Ubuntu) with install.rex,
 # check that the site works, uninstall it, and check that nothing is left.
 #
-#   install/linux/test-installer.sh [PORT [keep-apache]]
+#   install/linux/test-installer.sh [PORT] [keep-apache] [mod-orx]
 #
 # With a PORT, Apache is installed on that port instead of 80. With
-# keep-apache after it, the uninstall is the one that removes RexxHTTP and
-# leaves Apache (uninstall --keep-apache), and the checks are that Apache is
-# still there, back on port 80; it is then purged.
+# keep-apache, the uninstall is the one that removes RexxHTTP and leaves
+# Apache (uninstall --keep-apache), and the checks are that Apache is still
+# there, back on port 80; it is then purged. With mod-orx, the install is
+# made with --mod-orx, and the checks include that RexxHTTP is served by
+# mod_orx and that the uninstall removes it and what was added to build it.
 #
 # Run it from the root of the package, on a machine that can be spared: it
 # installs and purges apache2, with sudo. ooRexx must be there, and Apache
@@ -15,8 +17,15 @@
 # reported, and the script ends with the number of failures as its exit
 # code. On GitHub Actions the failures are also written as annotations.
 
-port=${1:-}
-keep=${2:-}
+port=""; keep=""; modorx=""
+for a in "$@"; do
+  case "$a" in
+    keep-apache) keep=keep-apache ;;
+    mod-orx)     modorx=mod-orx ;;
+    *[!0-9]*|"") echo "unknown argument: $a" >&2; exit 2 ;;
+    *)           port=$a ;;
+  esac
+done
 failures=0
 log=${TMPDIR:-/tmp}/rexxhttp-education-install.log
 unlog=${TMPDIR:-/tmp}/rexxhttp-education-uninstall.log
@@ -44,12 +53,18 @@ errorlog=/var/log/apache2/error.log
 mgmt=/usr/local/share/rexxhttp
 default=80
 
+# Which of the packages that building mod_orx needs are here already: the
+# uninstall must leave those, and take away the others.
+had_pkgs=""
+for p in g++ make; do
+  dpkg -s "$p" 2>/dev/null | grep -q '^Status: install ok installed' && had_pkgs="$had_pkgs $p"
+done
+
 echo "=== Installing"
-if [ -n "$port" ]; then
-  (cd install && rexx install.rex --yes --port "$port") > "$log" 2>&1
-else
-  (cd install && rexx install.rex --yes) > "$log" 2>&1
-fi
+options="--yes"
+[ -n "$port" ] && options="$options --port $port"
+[ -n "$modorx" ] && options="$options --mod-orx"
+(cd install && rexx install.rex $options) > "$log" 2>&1
 rc=$?
 echo "--- install.rex said:"; cat "$log"; echo "---"
 check "install.rex ends with 0 (it ended with $rc)" "$rc" "$(tailof "$log" 60)"
@@ -71,6 +86,7 @@ check "and highlights it with the Rexx Parser" $? "The page begins: $(echo "$sou
 [ "$(status "${url}book/index.html")" = 200 ];  check "the book is there, in HTML (200)" $?
 [ "$(status "${url}install/install.rex")" = 404 ]; check "install/ is not served (404)" $?
 [ "$(status "${url}tomcat/readme.md")" = 404 ];   check "tomcat/ is not served (404)" $?
+[ "$(status "${url}mod_orx/README.md")" = 404 ];  check "mod_orx/ is not served (404)" $?
 [ ! -e "$root/.git" ];                          check "the document root has no .git" $?
 [ ! -e "$root/.github" ];                       check "the document root has no .github" $?
 
@@ -82,6 +98,23 @@ check "a rexxlet of one's own answers" $? "It answered: $(page "${url}hello/" | 
 
 [ -f "$mgmt/uninstall.rex" ]
 check "the uninstaller is in $mgmt" $? "$(ls -la "$mgmt" 2>&1)"
+
+# A rexxlet that says which process ran it. As a CGI, every request is a new
+# process; under mod_orx, a small pool of host processes serves them all.
+echo 'Say SysQueryProcess("PID")' | sudo tee "$root/hello/pid.rxl" >/dev/null
+pids=$(for i in 1 2 3 4 5 6 7 8 9 10 11 12; do page "${url}hello/pid.rxl"; echo; done | sort -u | grep -c .)
+if [ -n "$modorx" ]; then
+  pgrep -x oorexx-host >/dev/null
+  check "mod_orx's host is running" $? "$(tailof "$errorlog" 20)"
+  apache2ctl -M 2>/dev/null | grep -q orx_module
+  check "Apache has loaded mod_orx" $? "$(apache2ctl -M 2>&1 | tail -20)"
+  [ "$pids" -le 8 ]
+  check "rexxlets run in mod_orx's pool (12 requests, $pids processes)" $?
+else
+  [ "$pids" -eq 12 ]
+  check "rexxlets run as CGIs (12 requests, $pids processes)" $?
+fi
+sudo rm -f "$root/hello/pid.rxl"
 
 echo "--- Apache's error log:"; tailof "$errorlog" 30; echo "---"
 
@@ -122,6 +155,20 @@ fi
 [ -f "$root/hello/index.rxl" ];          check "the user's own rexxlet is still there" $? "$(ls -la "$root" 2>&1 | head)"
 [ ! -e /etc/apache2/conf-available/rexxhttp.conf ]; check "the configuration fragment is gone" $?
 [ ! -e /usr/lib/cgi-bin/RexxHTTP.rex ];  check "the processor is gone from cgi-bin" $? "$(ls -la /usr/lib/cgi-bin 2>&1)"
+if [ -n "$modorx" ]; then
+  [ ! -e /usr/lib/apache2/modules/mod_orx.so ] && [ ! -e /usr/local/bin/oorexx-host ]
+  check "mod_orx's module and host are gone" $? "$(ls -la /usr/lib/apache2/modules/mod_orx.so /usr/local/bin/oorexx-host 2>&1)"
+  [ ! -e /etc/apache2/mods-available/orx.load ] && [ ! -e /etc/apache2/mods-available/orx.conf ]
+  check "mod_orx's configuration is gone" $?
+  ! pgrep -x oorexx-host >/dev/null;     check "no host process is left" $? "$(pgrep -a oorexx-host)"
+  ! dpkg -s apache2-dev >/dev/null 2>&1; check "apache2-dev is gone" $?
+  for p in g++ make; do
+    case " $had_pkgs " in
+      *" $p "*) dpkg -s "$p" >/dev/null 2>&1;   check "$p, which was here before, is still here" $? ;;
+      *)        ! dpkg -s "$p" >/dev/null 2>&1; check "$p, added to build mod_orx, is gone" $? ;;
+    esac
+  done
+fi
 sudo rm -rf "$root/hello"
 
 echo

@@ -1,5 +1,5 @@
 # The installer for Linux (install/Linux.install.orx): installed, checked and
-# uninstalled on Ubuntu.
+# uninstalled on Ubuntu, as a CGI and with mod_orx (--mod-orx).
 
 name: Linux installer
 
@@ -9,6 +9,7 @@ on:
     paths:
       - 'install/**'
       - 'src/**'
+      - 'mod_orx/**'
       - 'bin/**'
       - 'home-page.rex'
       - 'wrapper.rxl'
@@ -80,3 +81,14 @@ jobs:
         if: always()
         timeout-minutes: 15
         run: sh install/linux/test-installer.sh 8090 keep-apache
+
+      # --mod-orx: mod_orx built on the machine from the package's copy.
+      - name: With mod_orx
+        if: always()
+        timeout-minutes: 15
+        run: sh install/linux/test-installer.sh mod-orx
+
+      - name: With mod_orx, on another port, keeping Apache when uninstalling
+        if: always()
+        timeout-minutes: 15
+        run: sh install/linux/test-installer.sh 8090 keep-apache mod-orx

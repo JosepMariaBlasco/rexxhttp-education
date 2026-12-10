@@ -36,6 +36,8 @@
 /* -------- ------- --------------------------------------------------------- */
 /* 20260630    1.0  First version.                                            */
 /* 20261201    1.1  The uninstall stops Apache before removing it.            */
+/* 20261210    1.2  --mod-orx: build mod_orx from the package's copy and      */
+/*                  serve RexxHTTP through it; the uninstall removes it.      */
 /*                                                                            */
 /******************************************************************************/
 
@@ -61,6 +63,13 @@
   docRoot   = "/var/www/html"
   confFile  = "/etc/apache2/conf-available/rexxhttp.conf"
 
+  -- Where mod_orx goes, with --mod-orx (see Step 7c). The module goes where
+  -- Debian's apxs puts modules; the host, where mod_orx's Makefile puts it
+  -- by default (BINDIR), which is also where the module looks for it.
+  modOrxSrc  = srcRoot || sep"mod_orx"
+  modOrxSo   = "/usr/lib/apache2/modules/mod_orx.so"
+  modOrxHost = "/usr/local/bin/oorexx-host"
+
 --------------------------------------------------------------------------------
 -- Options come pre-parsed and sanitized from the driver (install/uninstall)  --
 -- as a Directory; this script does no argument parsing of its own.           --
@@ -81,7 +90,9 @@
 
   If uninstall Then
     Return Uninstall(assumeYes, keepApache, -
-                     cgiBinDir, docRoot, confFile, sources)
+                     cgiBinDir, docRoot, confFile, sources, modOrxSo, modOrxHost)
+
+  modOrx = opts~modOrx
 
   Say
   Say "RexxHTTP for Education: installer for Debian/Ubuntu Linux"
@@ -180,6 +191,12 @@
   Say "  - Apache 2.4 (apt-get install apache2), with cgid + actions enabled"
   Say "  - RexxHTTP sources -> " || cgiBinDir
   Say "  - config fragment  -> " || confFile
+  If modOrx Then Do
+    Say "  - mod_orx, built here from the package's copy, to serve RexxHTTP"
+    Say "    (with what building needs: apt-get install apache2-dev g++ make)"
+    Say "    mod_orx.so -> " || modOrxSo
+    Say "    oorexx-host -> " || modOrxHost
+  End
   Say "  - then smoke-test the landing page at http://localhost/"
   Say
   If \assumeYes Then
@@ -318,6 +335,29 @@
   End
 
 --------------------------------------------------------------------------------
+-- Step 7c: mod_orx, with --mod-orx                                           --
+--------------------------------------------------------------------------------
+-- mod_orx runs RexxHTTP.rex inside a pool of ooRexx processes that Apache
+-- keeps alive, instead of starting a CGI for every request. It is built
+-- here, from the package's copy (mod_orx/), because a module built elsewhere
+-- would depend on this machine's Apache and on where its ooRexx lives. It
+-- needs Apache's development files (apxs), a C and a C++ compiler, and
+-- ooRexx's API headers, which ooRexx's packages install beside rexx
+-- (PREFIX/include, for rexx in PREFIX/bin). Then the recipe of mod_orx's
+-- README: the one URL that the Action of rexxhttp.conf names is handed to
+-- mod_orx's handler, and everything else stays as it is. The packages this
+-- step adds are recorded in the manifest, so that the uninstall takes them
+-- away again; a package that was already here is left alone.
+
+  modOrxRecord = ""
+  If modOrx Then Do
+    Say "Installing mod_orx..."
+    modOrxRecord = InstallModOrx(modOrxSrc, modOrxSo, modOrxHost)
+    If modOrxRecord == "" Then Return 1
+    Say "  OK."
+  End
+
+--------------------------------------------------------------------------------
 -- Step 8: Populate the document root (exclusion model)                       --
 --------------------------------------------------------------------------------
 -- Instead of enumerating what to deploy, copy the WHOLE package into htdocs
@@ -387,8 +427,9 @@
   -- there is nothing for the uninstall to restore in ports.conf.
   If port == 80 Then manifestPort = ""
                 Else manifestPort = port
-  -- Linux: no serverRoot to record
-  Call WriteManifest tmpManifest, "", manifestPort
+  -- Linux: no serverRoot to record. With --mod-orx, what the uninstall needs
+  -- to know about it (see InstallModOrx).
+  Call WriteManifest tmpManifest, "", manifestPort, modOrxRecord
   -- install -m 644, not cp: we create this file, and cp would carry over the
   -- temp file's 600. The manifest is read back by the uninstall.
   Address System "sudo install -m 644" tmpManifest -
@@ -431,9 +472,19 @@
   End
 
   Say
-  If body~caselessContains("RexxHTTP") Then Do
+  -- With mod_orx, the page must also have come from it: its host is running
+  -- (Apache starts it when it starts).
+  hostUp = 1
+  If modOrx Then Do
+    Address System "pgrep -x oorexx-host > /dev/null 2>&1"
+    hostUp = (RC == 0)
+  End
+
+  If body~caselessContains("RexxHTTP"), hostUp Then Do
     Say "============================================================"
     Say " SUCCESS: RexxHTTP for Education is installed and running."
+    If modOrx Then
+      Say " RexxHTTP is served through mod_orx."
     Say "============================================================"
     Say
     Say " Open it in a browser at:  " || baseUrl"/"
@@ -455,6 +506,8 @@
     Say " WARNING: install finished, but the smoke test did not return"
     Say " the expected output. " || baseUrl"/ returned:"
     Say "   " || body~strip~left(200)
+    If \hostUp Then
+      Say " mod_orx's host (oorexx-host) is not running."
     Say " Check /var/log/apache2/error.log and the config fragment."
     Say "============================================================"
     Return 1
@@ -468,7 +521,8 @@
 /* "coexist" path, where RexxHTTP was a guest on someone else's Apache.       */
 /******************************************************************************/
 Uninstall: Procedure
-  Use Strict Arg assumeYes, keepApache, cgiBinDir, docRoot, confFile, sources
+  Use Strict Arg assumeYes, keepApache, cgiBinDir, docRoot, confFile, sources, -
+                 modOrxSo, modOrxHost
 
   Say
   Say "RexxHTTP for Education: uninstaller for Debian/Ubuntu Linux"
@@ -483,8 +537,19 @@ Uninstall: Procedure
     Return 0
   End
 
+  -- Did the install add mod_orx? The manifest says, and which packages it
+  -- added to build it ("yes", then their names).
+  mgmtDir = ManagementDir("Linux")
+  modOrxRecord = ReadManifestModOrx(ManifestPath("Linux", mgmtDir))
+  modOrx = (modOrxRecord~word(1) == "yes")
+  modOrxPkgs = modOrxRecord~subWord(2)
+
   Say "About to remove, as root (sudo):"
   Say "  - the RexxHTTP config fragment ("confFile") and disable it"
+  If modOrx Then Do
+    Say "  - mod_orx ("modOrxSo", "modOrxHost") and its configuration"
+    Say "  - what was installed to build it: apache2-dev" modOrxPkgs
+  End
   Say "  - the RexxHTTP sources from" cgiBinDir
   Say "  - the files RexxHTTP planted in" docRoot "(per the install manifest)"
   If \keepApache Then
@@ -505,6 +570,18 @@ Uninstall: Procedure
   Address System "sudo rm -f" confFile
   Say "  OK."
 
+  -- 1b. mod_orx, if the install added it: its configuration, the module and
+  -- the host. On the --keep-apache path the reload below unloads it; on the
+  -- symmetric path Apache is stopped and purged. A file Apache's packages do
+  -- not own would survive the purge, so they go explicitly in both cases.
+  If modOrx Then Do
+    Say "Removing mod_orx..."
+    Address System "sudo a2dismod -q orx > /dev/null 2>&1"
+    Address System "sudo rm -f /etc/apache2/mods-available/orx.load" -
+                   "/etc/apache2/mods-available/orx.conf" modOrxSo modOrxHost
+    Say "  OK."
+  End
+
   -- 2. Remove the deployed sources from cgi-bin.
   Say "Removing sources from" cgiBinDir"..."
   Do src Over sources~makeArray(" ")
@@ -519,7 +596,6 @@ Uninstall: Procedure
   -- behaviour that matters on the --keep-apache path. If the manifest is
   -- missing (an install predating the exclusion model), there is nothing to
   -- walk and the step is a no-op.
-  mgmtDir = ManagementDir("Linux")
   planted = ReadHtdocsManifest(HtdocsManifestPath("Linux", mgmtDir))
   Say "Removing" planted~items "planted files from" docRoot"..."
   Call UnplantHtdocs docRoot, planted, "sudo"
@@ -577,6 +653,9 @@ Uninstall: Procedure
     If RC \== 0 Then
       Address System "sudo apachectl graceful 2>/dev/null"
     Say "  OK."
+
+    -- The packages added to build mod_orx go too (Apache stays).
+    If modOrx Then Call RemoveModOrxPackages "apache2-dev" modOrxPkgs
     Say
     Say "============================================================"
     Say " RexxHTTP removed. Apache is still installed and running."
@@ -605,6 +684,10 @@ Uninstall: Procedure
   Address System "sudo apt-get autoremove -y -qq 2>&1"
   Say "  OK."
 
+  -- apache2-dev went with apache2*; the other packages added to build
+  -- mod_orx go now.
+  If modOrx, modOrxPkgs \== "" Then Call RemoveModOrxPackages modOrxPkgs
+
   Say
   Say "============================================================"
   Say " RexxHTTP and Apache removed. The machine is back to its"
@@ -614,6 +697,116 @@ Uninstall: Procedure
   -- Remove the management directory last (see note in the keep-apache path).
   Address System "sudo rm -rf" ManagementDir("Linux")
   Return 0
+
+/******************************************************************************/
+/* InstallModOrx: Step 7c. Installs what building mod_orx needs, builds it    */
+/* from the package's copy in a temporary directory, installs the module and  */
+/* the host, and enables it with the recipe of mod_orx's README. Returns what */
+/* the manifest records for the uninstall ("yes", then the packages that were */
+/* not here before and were added for the build, apache2-dev apart: it goes   */
+/* with apache2*), or "" on a failure, after saying what failed.              */
+/******************************************************************************/
+InstallModOrx: Procedure
+  Use Strict Arg modOrxSrc, modOrxSo, modOrxHost
+
+  If \SysFileExists(modOrxSrc"/Makefile") Then Do
+    Say "  ERROR: the package has no copy of mod_orx ("modOrxSrc")."
+    Return ""
+  End
+
+  -- ooRexx's prefix: rexx is PREFIX/bin/rexx (following any symbolic link),
+  -- and its API headers are in PREFIX/include.
+  out = .Array~new
+  Address System "readlink -f" '"'SysSearchPath("PATH", "rexx")'"' -
+    With Output Using (out) Error Using (.Array~new)
+  If out~items == 0 Then Do
+    Say "  ERROR: cannot find where rexx is."
+    Return ""
+  End
+  prefix = .File~new(out[1])~parentFile~parent
+  If \SysFileExists(prefix"/include/oorexxapi.h") Then Do
+    Say "  ERROR: ooRexx's API headers are not in" prefix"/include."
+    Say "  mod_orx is built against them; they come with ooRexx's packages."
+    Return ""
+  End
+
+  -- What building needs. apache2-dev is new on a clean machine; g++ and make
+  -- may already be here, and are then left alone by the uninstall.
+  added = ""
+  Do pkg Over "g++ make"~makeArray(" ")
+    Address System "dpkg -s" pkg "2>/dev/null | grep -q '^Status: install ok installed'"
+    If RC \== 0 Then added = added pkg
+  End
+  Address System "sudo apt-get install -y -qq apache2-dev g++ make 2>&1"
+  If RC \== 0 Then Do
+    Say "  ERROR: Failed to install apache2-dev, g++ and make."
+    Return ""
+  End
+
+  -- Build in a temporary directory, so that the package stays as it came.
+  out = .Array~new
+  Address System "mktemp -d /tmp/rexxhttp-mod_orx.XXXXXXXX" -
+    With Output Using (out) Error Using (.Array~new)
+  If out~items == 0 Then Do
+    Say "  ERROR: Could not create a temporary directory."
+    Return ""
+  End
+  build = out[1]
+  log = build"/build.log"
+  Address System "cp -R" '"'modOrxSrc'/."' '"'build'"'
+  Address System "make -C" '"'build'"' "OOREXX_PREFIX="prefix "BINDIR=/usr/local/bin" -
+                 ">" '"'log'"' "2>&1"
+  If RC == 0 Then
+    Address System "sudo make -C" '"'build'"' "install OOREXX_PREFIX="prefix -
+                   "BINDIR=/usr/local/bin >>" '"'log'"' "2>&1"
+  If RC \== 0 Then Do
+    Say "  ERROR: Failed to build mod_orx. The end of the build's log:"
+    Address System "tail -n 20" '"'log'"'
+    Address System "rm -rf" '"'build'"'
+    Return ""
+  End
+  Address System "rm -rf" '"'build'"'
+  If \SysFileExists(modOrxSo) | \SysFileExists(modOrxHost) Then Do
+    Say "  ERROR: mod_orx was built, but" modOrxSo "or" modOrxHost "is missing."
+    Return ""
+  End
+
+  -- The module's configuration, as Debian keeps it: a .load and a .conf in
+  -- mods-available, enabled with a2enmod.
+  Do pair Over .Array~of("orx.load OrxLoad", "orx.conf OrxConf")
+    Parse Var pair file resource
+    tmp = MakeTempFile("rexxhttp-"file)
+    If tmp == "" Then Do
+      Say "  ERROR: Could not create a temporary file."
+      Return ""
+    End
+    Call Stream tmp, "C", "Open Write Replace"
+    Call CharOut tmp, .Resources~entry(resource)~makeString("L", "0A"x)"0A"x
+    Call Stream tmp, "C", "Close"
+    Address System "sudo install -m 644" tmp "/etc/apache2/mods-available/"file
+    Address System "rm -f" tmp
+  End
+  Address System "sudo a2enmod -q orx > /dev/null 2>&1"
+  If RC \== 0 Then Do
+    Say "  ERROR: Failed to enable mod_orx."
+    Return ""
+  End
+
+  Return ("yes" added)~strip
+
+/******************************************************************************/
+/* RemoveModOrxPackages: purge the packages the install added to build        */
+/* mod_orx, and what they brought with them. A failure is only reported: the  */
+/* uninstall is under way and goes on.                                        */
+/******************************************************************************/
+RemoveModOrxPackages: Procedure
+  Use Strict Arg pkgs
+  Say "Removing what was installed to build mod_orx ("pkgs")..."
+  Address System "sudo apt-get purge -y -qq" pkgs "2>&1"
+  If RC \== 0 Then Say "  WARNING: apt-get could not remove" pkgs"."
+  Address System "sudo apt-get autoremove -y -qq 2>&1"
+  Say "  OK."
+  Return
 
 /******************************************************************************/
 /* PinShebang: rewrite the deployed processor's first line from               */
@@ -722,6 +915,23 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
     # keep-apache path). With nothing to set, the line vanishes.
 %SETENV%
 </Directory>
+::END
+
+-- mod_orx's configuration (Step 7c), as mod_orx's README gives it for
+-- RexxHTTP: the one URL that the Action of rexxhttp.conf names goes to
+-- mod_orx's handler. No OoRexxPreload: for RexxHTTP's classes it gains
+-- nothing measurable (mod_orx's README, "Preloading packages").
+::Resource OrxLoad
+LoadModule orx_module /usr/lib/apache2/modules/mod_orx.so
+::END
+
+::Resource OrxConf
+# mod_orx: RexxHTTP runs in a pool of ooRexx processes that Apache keeps
+# alive, instead of as a CGI. Installed by RexxHTTP for Education's
+# installer (--mod-orx); a2dismod orx goes back to the CGI.
+<Location "/cgi-bin/RexxHTTP.rex">
+    SetHandler oorexx-cgi
+</Location>
 ::END
 
 ::Requires "InstallHelpers.cls"

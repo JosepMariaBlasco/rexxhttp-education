@@ -110,6 +110,8 @@
 /*                  list; see FirstFreePort in Windows.install.orx)           */
 /*   user        -- 0 | 1   (Windows only; a user-level install with no       */
 /*                  service and no elevation, rooted under the home)          */
+/*   modOrx      -- 0 | 1   (Linux only for now, install only; build mod_orx  */
+/*                  from the package's copy and serve RexxHTTP through it)    */
 /******************************************************************************/
 ::Routine ParseArgs Public
   Use Strict Arg mode
@@ -125,6 +127,7 @@
   opts~apacheZip  = ""
   opts~port       = ""
   opts~user       = 0
+  opts~modOrx     = 0
 
   isWindows = (OSType() == "Windows")
   args = .sysCargs
@@ -203,6 +206,20 @@
         If \isWindows Then
           Return BadArg(opts, "--user can only be specified under Windows.")
         opts~user = 1
+      End
+
+      -- mod_orx is built from the package's copy (mod_orx/) on the machine
+      -- itself. Only the Linux installer does that so far; elsewhere the
+      -- option is refused rather than ignored.
+      When "--mod-orx" Then Do
+        If mode \== "install" Then
+          Return BadArg(opts, -
+            "--mod-orx is only valid for install; uninstall removes mod_orx" -
+            "by itself.")
+        If OSType() \== "Linux" Then
+          Return BadArg(opts, -
+            "--mod-orx is only available on Linux for now.")
+        opts~modOrx = 1
       End
 
       Otherwise Return BadArg(opts, "Invalid argument '"arg"'.")
@@ -441,13 +458,17 @@ BadArg:
 -- and the Apache Listen port (recorded only when the install changed it from
 -- the platform default, so a keep-apache uninstall can put Listen back).
 -- port defaults to "" -- callers that do not touch the port omit it and no
--- PORT key is written. Returns nothing; the caller decides placement and, on
--- Unix, moves it into the root-owned management directory with sudo.
+-- PORT key is written. modOrx, when given and not "", is what the install
+-- did for mod_orx (MODORX key): the packages it added to build it, so that
+-- the uninstall can remove mod_orx and take them away again. Returns
+-- nothing; the caller decides placement and, on Unix, moves it into the
+-- root-owned management directory with sudo.
 ::Routine WriteManifest Public
-  Use Strict Arg path, serverRoot, port = ""
+  Use Strict Arg path, serverRoot, port = "", modOrx = ""
   props = .Properties~new
   props~setEntry("SERVERROOT", serverRoot)
   If port \== "" Then props~setEntry("PORT", port)
+  If modOrx \== "" Then props~setEntry("MODORX", modOrx)
   props~save(path)
   Return
 
@@ -470,6 +491,16 @@ BadArg:
   props~load(path)                       -- missing file: silently empty
   If \props~hasEntry("PORT") Then Return ""
   Return props["PORT"]
+
+-- Read the manifest and return its MODORX value, or "" when the install did
+-- not install mod_orx. The value is "yes" followed by the packages the
+-- install added to build it (possibly none).
+::Routine ReadManifestModOrx Public
+  Use Strict Arg path
+  props = .Properties~new
+  props~load(path)                       -- missing file: silently empty
+  If \props~hasEntry("MODORX") Then Return ""
+  Return props["MODORX"]
 
 -- The htdocs manifest lives beside the main manifest in the management
 -- directory. It records, one per line, the document-root-relative path of
@@ -610,8 +641,10 @@ BadArg:
 -- install/windows/build.sh leaves the Windows installer. tomcat is the copy of
 -- RexxHTTP's adapter for Tomcat (Java sources and a build script): it builds
 -- the site's .war (install/tomcat/build-war.rex), and is no part of the site.
+-- mod_orx is the copy of mod_orx's core (C and C++ sources), which the
+-- installer builds when asked to (--mod-orx); no part of the site either.
 ::Routine HtdocsExclude Public
-  Return "install docbook build tomcat"           -
+  Return "install docbook build tomcat mod_orx"   -
          ".git .github .gitattributes .gitignore" -
          "agents.md CLAUDE.md"
 

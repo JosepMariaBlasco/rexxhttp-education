@@ -77,6 +77,7 @@ anything. The options:
 |---|---|
 | `--yes` | Answer "yes" to every question. |
 | `--port N` | Have Apache listen on port N instead of the default (80 on Linux, 8080 on macOS). |
+| `--mod-orx` | Linux only, for now: serve RexxHTTP through mod_orx (see below). |
 | `--help` | Show the options. |
 
 What it does on each system:
@@ -88,6 +89,27 @@ What it does on each system:
 
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.
+
+### Faster, with mod_orx (Linux)
+
+By default, Apache runs RexxHTTP as a CGI: a new ooRexx process for every
+request. With `--mod-orx`, the installer serves it through
+[mod_orx](https://github.com/JosepMariaBlasco/mod_orx) instead, an Apache
+module that keeps a small pool of ooRexx processes alive and hands each
+request to one of them: several times faster, and the site, the examples
+and your own rexxlets work as before. mod_orx is in beta.
+
+```
+rexx install.rex --mod-orx
+```
+
+mod_orx is built on your machine, from the package's copy of it
+(`../mod_orx/`), against your Apache and your ooRexx (whose API headers come
+with ooRexx's packages). For that the installer also installs Apache's
+development files and a compiler (`apache2-dev`, `g++`, `make`); the
+uninstall removes mod_orx and those packages again, except the ones that
+were already there. To go back to the CGI without uninstalling:
+`sudo a2dismod orx` and restart Apache (`sudo a2enmod orx` to come back).
 
 The same `install.rex` is what the graphical installer runs on Windows, and
 it can be run there by hand, from a console, with a Win64 ZIP of Apache
