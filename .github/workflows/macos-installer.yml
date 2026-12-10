@@ -58,8 +58,15 @@ jobs:
           listening=$(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $1":"$9}' | sort -u | tr '\n' ' ')
           ls -ld /usr/local /usr/local/share 2>&1
           # The installer wants a machine with no Apache from Homebrew.
-          if brew list httpd >/dev/null 2>&1; then brew services stop httpd >/dev/null 2>&1; brew uninstall httpd; fi
-          echo "::notice title=${{ matrix.os }}::macOS $(sw_vers -productVersion) $(uname -m), Homebrew at $(brew --prefix). Web servers of the image: [$had]. Listening: [$listening]. /usr/local: $(ls -ld /usr/local 2>&1 | awk '{print $1, $3}')"
+          # Since 7 Dec 2026 the macos-15-intel image has PHP, which depends
+          # on httpd: remove httpd all the same (nothing here uses PHP).
+          users=""
+          if brew list httpd >/dev/null 2>&1; then
+            users=$(brew uses --installed httpd 2>/dev/null | tr '\n' ' ')
+            brew services stop httpd >/dev/null 2>&1 || true
+            brew uninstall --ignore-dependencies httpd
+          fi
+          echo "::notice title=${{ matrix.os }}::macOS $(sw_vers -productVersion) $(uname -m), Homebrew at $(brew --prefix). Web servers of the image: [$had] (httpd needed by: [$users]). Listening: [$listening]. /usr/local: $(ls -ld /usr/local 2>&1 | awk '{print $1, $3}')"
 
       - name: 'install.command on a Mac with no ooRexx'
         timeout-minutes: 5
