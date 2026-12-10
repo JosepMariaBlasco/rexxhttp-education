@@ -127,8 +127,8 @@ on Windows. The options:
 | `--root PATH` | Windows only. The same path that was given to the installer. |
 | `--help` | Show the options. |
 
-Under Tomcat (experimental)
----------------------------
+Under Tomcat
+------------
 
 The site also runs under Tomcat 10.1 or 11, as a web application:
 `rexxhttp-education.war`, attached to each release
@@ -138,7 +138,7 @@ Copy it into Tomcat's `webapps` folder and open
 `PATH` of the account that runs Tomcat. Apache is not needed. It is built
 by [`tomcat/build-war.rex`](tomcat/build-war.rex) with RexxHTTP's adapter
 (`../tomcat/`), and checked by [`tomcat/test-war.sh`](tomcat/test-war.sh),
-which the repository's "Tomcat" workflow runs on Linux. The book's chapter
+which the repository's "Tomcat" workflow runs on Linux, Windows and macOS. The book's chapter
 "The Site under Tomcat" has the details.
 
 The files

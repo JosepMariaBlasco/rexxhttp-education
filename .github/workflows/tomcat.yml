@@ -259,6 +259,6 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/notes.md"
           cat >> "$RUNNER_TEMP/notes.md" <<EOF
 
-          **For Tomcat (experimental):** \`rexxhttp-education.war\` is the same site as a web application for Tomcat 10.1 or 11; copy it into Tomcat's \`webapps\` folder and visit \`/rexxhttp-education/\`. It needs ooRexx on Tomcat's \`PATH\`. Built from this tag and checked by the "Tomcat" workflow under Tomcat 10.1 and 11 on Ubuntu and Tomcat 11 on Windows Server 2022 and 2025 and macOS. SHA-256: \`$sum\`
+          **For Tomcat:** \`rexxhttp-education.war\` is the same site as a web application for Tomcat 10.1 or 11; copy it into Tomcat's \`webapps\` folder and visit \`/rexxhttp-education/\`. It needs ooRexx on Tomcat's \`PATH\`. Built from this tag and checked by the "Tomcat" workflow under Tomcat 10.1 and 11 on Ubuntu and Tomcat 11 on Windows Server 2022 and 2025 and macOS. SHA-256: \`$sum\`
           EOF
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"

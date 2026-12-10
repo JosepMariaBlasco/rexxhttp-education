@@ -36,10 +36,10 @@ to Apache. The site of this package runs under Tomcat too, as one file,
 site, RexxHTTP, and the adapter that lets Tomcat run rexxlets. The rexxlets,
 the examples and the source viewer work as they do under Apache.</para>
 
-<para>This is <emphasis role="bold">experimental</emphasis>: the
-<filename>.war</filename> is tested on Linux, with Tomcat 10.1 and 11, and not
-yet on Windows or macOS. The <citetitle pubwork="chapter">Running RexxHTTP under
-Tomcat</citetitle> chapter of &RefBook; describes the adapter.</para>
+<para>The <filename>.war</filename> is tested with Tomcat 10.1 and 11 on Linux,
+and with Tomcat 11 on Windows and macOS. The <citetitle pubwork="chapter">Running
+RexxHTTP under Tomcat</citetitle> chapter of &RefBook; describes the
+adapter.</para>
 
 <section id="tomcat-install"><title>Installing the Site in Tomcat</title>
 <indexterm><primary>Tomcat</primary><secondary>installing the site</secondary></indexterm>
