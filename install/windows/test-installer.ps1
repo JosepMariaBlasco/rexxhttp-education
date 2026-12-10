@@ -40,6 +40,12 @@ function Check([string] $what, [bool] $ok, [string] $detail = '') {
   }
 }
 
+# Apache's error log: logs\error.log, or logs\error_log, as this Apache names it.
+function ErrorLog() {
+  if (Test-Path -LiteralPath "$Root\logs\error.log") { return "$Root\logs\error.log" }
+  return "$Root\logs\error_log"
+}
+
 function Tail([string] $path, [int] $lines = 60) {
   if (Test-Path -LiteralPath $path) { return (Get-Content -LiteralPath $path -Tail $lines) -join "`n" }
   $dir = Split-Path -Parent $path
@@ -117,10 +123,10 @@ if (-not $url) { $url = 'http://localhost/' }
 $port = ([Uri] $url).Port
 
 $home_ = Page $url
-Check 'the home page answers and mentions RexxHTTP' ($home_ -match 'RexxHTTP') (Tail "$Root\logs\error.log" 30)
+Check 'the home page answers and mentions RexxHTTP' ($home_ -match 'RexxHTTP') (Tail (ErrorLog) 30)
 
 $source = Page "${url}home-page.rex"
-Check 'the source viewer shows home-page.rex' ($source -match 'home-page\.rex') (Tail "$Root\logs\error.log" 30)
+Check 'the source viewer shows home-page.rex' ($source -match 'home-page\.rex') (Tail (ErrorLog) 30)
 Check 'and highlights it with the Rexx Parser' ($source -match 'rx-[a-z]') "First characters of the page:`n$($source.Substring(0, [Math]::Min(600, $source.Length)))"
 
 Check 'the examples index answers (200)' ((Status "${url}examples/") -eq '200')
@@ -158,7 +164,7 @@ if ($Mode -eq 'service') {
   & cmd.exe /c "`"$Root\start.cmd`""
   $up = WaitFor { (Page $url) -match 'RexxHTTP' } 30
   $again = Page $url
-  Check 'start.cmd starts it again' $up "Status $(Status $url). The page begins:`n$($again.Substring(0, [Math]::Min(400, $again.Length)))`n$(Tail "$Root\logs\error.log" 30)"
+  Check 'start.cmd starts it again' $up "Status $(Status $url). The page begins:`n$($again.Substring(0, [Math]::Min(400, $again.Length)))`n$(Tail (ErrorLog) 30)"
 }
 
 # A rexxlet that says which process ran it. As a CGI, every request is a new
@@ -166,11 +172,14 @@ if ($Mode -eq 'service') {
 $hello = "$Root\htdocs\hello"
 New-Item -ItemType Directory -Force -Path $hello | Out-Null
 Set-Content -LiteralPath "$hello\pid.rxl" -Value 'Say SysQueryProcess("PID")' -Encoding ascii
-$pids = @(1..12 | ForEach-Object { (Page "${url}hello/pid.rxl").Trim() } | Where-Object { $_ } | Sort-Object -Unique)
+$answers = @(1..12 | ForEach-Object { (Page "${url}hello/pid.rxl").Trim() })
+$numbers = @($answers | Where-Object { $_ -match '^[0-9]+$' })
+Check 'a rexxlet answers 12 times with its process id' ($numbers.Count -eq 12) "The first answer:`n$($answers[0].Substring(0, [Math]::Min(400, $answers[0].Length)))`n$(Tail (ErrorLog) 20)"
+$pids = @($numbers | Sort-Object -Unique)
 $hostExe = "$Root\bin\oorexx-host.exe"
 if ($ModOrx) {
   $hosts = @(Get-Process -Name oorexx-host -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $hostExe })
-  Check "mod_orx's host is running from the server root ($($hosts.Count) processes)" ($hosts.Count -gt 0) (Tail "$Root\logs\error.log" 30)
+  Check "mod_orx's host is running from the server root ($($hosts.Count) processes)" ($hosts.Count -gt 0) (Tail (ErrorLog) 30)
   Check 'the module is in modules\' (Test-Path -LiteralPath "$Root\modules\mod_orx.so")
   Check "rexxlets run in mod_orx's pool (12 requests, $($pids.Count) processes)" (($pids.Count -ge 1) -and ($pids.Count -le 8)) "Answers: $($pids -join ', ')"
 } else {
@@ -179,7 +188,7 @@ if ($ModOrx) {
 Remove-Item -Recurse -Force -LiteralPath $hello -ErrorAction SilentlyContinue
 
 Write-Host "--- Apache's error log:"
-Write-Host (Tail "$Root\logs\error.log" 40)
+Write-Host (Tail (ErrorLog) 40)
 Write-Host "---"
 
 # --- Uninstalling --------------------------------------------------------------

@@ -463,7 +463,8 @@
   -- With --mod-orx, mod_orx's recipe goes at the end of the same fragment,
   -- so that it comes and goes with it.
   If modOrx Then
-    frag = frag || "0D0A"x || .Resources~OrxConf~makeString("L", "0D0A"x) || "0D0A"x
+    frag = frag || "0D0A"x || .Resources~OrxConf~makeString("L", "0D0A"x) -
+                 ~changeStr("%cgiBin%", cgiBinDir~changeStr("\", "/")) || "0D0A"x
   Call CharOut extraConf, frag
   Call Stream extraConf, "C", "Close"
 
@@ -1367,8 +1368,11 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
 -- mod_orx's configuration, with --mod-orx, appended to the fragment above:
 -- the recipe of mod_orx's README. The one URL that the Action names goes to
 -- mod_orx's handler; the host is bin\oorexx-host.exe, where mod_orx looks for
--- it by default. No OoRexxPreload: for RexxHTTP's classes it gains nothing
--- measurable (mod_orx's README, "Preloading packages").
+-- it by default. Unlike mod_cgi, mod_orx runs a script only where Options
+-- ExecCGI is on, ScriptAlias or not, and Apache Lounge's httpd.conf gives
+-- cgi-bin "Options None" (measured: every request a 403); so it is turned on
+-- for this install's cgi-bin. No OoRexxPreload: for RexxHTTP's classes it
+-- gains nothing measurable (mod_orx's README, "Preloading packages").
 ::Resource OrxConf
 # mod_orx: RexxHTTP runs in a pool of ooRexx processes that Apache keeps
 # alive, instead of as a CGI. Installed by RexxHTTP for Education's
@@ -1377,6 +1381,9 @@ LoadModule orx_module modules/mod_orx.so
 <Location "/cgi-bin/RexxHTTP.rex">
     SetHandler oorexx-cgi
 </Location>
+<Directory "%cgiBin%">
+    Options +ExecCGI
+</Directory>
 ::END
 
 ::Requires "InstallHelpers.cls"

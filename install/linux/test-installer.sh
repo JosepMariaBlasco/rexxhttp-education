@@ -102,7 +102,10 @@ check "the uninstaller is in $mgmt" $? "$(ls -la "$mgmt" 2>&1)"
 # A rexxlet that says which process ran it. As a CGI, every request is a new
 # process; under mod_orx, a small pool of host processes serves them all.
 echo 'Say SysQueryProcess("PID")' | sudo tee "$root/hello/pid.rxl" >/dev/null
-pids=$(for i in 1 2 3 4 5 6 7 8 9 10 11 12; do page "${url}hello/pid.rxl"; echo; done | sort -u | grep -c .)
+answers=$(for i in 1 2 3 4 5 6 7 8 9 10 11 12; do page "${url}hello/pid.rxl"; echo; done)
+[ "$(echo "$answers" | grep -c -E '^[0-9]+$')" -eq 12 ]
+check "a rexxlet answers 12 times with its process id" $? "The first answer: $(echo "$answers" | head -5)"
+pids=$(echo "$answers" | grep -E '^[0-9]+$' | sort -u | grep -c .)
 if [ -n "$modorx" ]; then
   pgrep -x oorexx-host >/dev/null
   check "mod_orx's host is running" $? "$(tailof "$errorlog" 20)"
