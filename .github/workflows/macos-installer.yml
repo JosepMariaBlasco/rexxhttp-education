@@ -1,5 +1,9 @@
 # The installer for macOS (install/Mac.install.orx): installed, checked and
-# uninstalled on macOS, on Apple silicon and on Intel.
+# uninstalled on macOS, on Apple silicon. Intel (macos-15-intel) is no
+# longer tested here since 10 Dec 2026: Homebrew gives it no bottles (it is
+# Tier 3 there) and builds httpd from a source URL that may be gone, and
+# GitHub retires its last Intel image in 2027. The installer still supports
+# an Intel Mac (Homebrew under /usr/local).
 
 name: macOS installer
 
@@ -25,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -49,8 +53,8 @@ jobs:
         run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.dmg" "$OOREXX_URL"
 
       # Before any case: the cases want a machine with no Apache from
-      # Homebrew, and since 7 Dec 2026 the macos-15-intel image has httpd
-      # (the "no ooRexx" case failed on "it installed nothing").
+      # Homebrew; an image may have httpd (on 7 Dec 2026 the Intel one did,
+      # and the "no ooRexx" case failed on "it installed nothing").
       - name: What the machine has
         run: |
           sw_vers; uname -m; brew --prefix; brew --version | head -1
@@ -58,8 +62,8 @@ jobs:
           listening=$(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $1":"$9}' | sort -u | tr '\n' ' ')
           ls -ld /usr/local /usr/local/share 2>&1
           # The installer wants a machine with no Apache from Homebrew.
-          # Since 7 Dec 2026 the macos-15-intel image has PHP, which depends
-          # on httpd: remove httpd all the same (nothing here uses PHP).
+          # An image may have PHP, which depends on httpd (the Intel one did
+          # in Dec 2026): remove httpd all the same (nothing here uses PHP).
           users=""
           if brew list httpd >/dev/null 2>&1; then
             users=$(brew uses --installed httpd 2>/dev/null | tr '\n' ' ')

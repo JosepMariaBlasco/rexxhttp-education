@@ -2,7 +2,8 @@
 # install/tomcat/build-war.rex with RexxHTTP's adapter (tomcat/), deployed in
 # Tomcat, and checked by install/tomcat/test-war.sh: Tomcat 10.1 and 11 on
 # Ubuntu, Tomcat 11 on Windows Server 2022 and 2025 and on macOS (Apple
-# silicon and Intel). ooRexx is installed as the installers' workflows do it.
+# silicon; Intel no longer, see macos-installer.yml). ooRexx is installed as
+# the installers' workflows do it.
 #
 # Pushing a release tag also adds the .war to that release, once the
 # "Windows installer" workflow has created it:
@@ -48,7 +49,6 @@ jobs:
           - { os: windows-2022,   tomcat: '11',   oorexx: windows.x86_64.exe }
           - { os: windows-2025,   tomcat: '11',   oorexx: windows.x86_64.exe }
           - { os: macos-latest,   tomcat: '11',   oorexx: macos.arm64.x86_64.dmg }
-          - { os: macos-15-intel, tomcat: '11',   oorexx: macos.arm64.x86_64.dmg }
     defaults:
       run:
         shell: bash
