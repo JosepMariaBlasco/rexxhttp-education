@@ -51,6 +51,13 @@ jobs:
       # Before any case: the cases want a machine with no Apache from
       # Homebrew, and since 7 Dec 2026 the macos-15-intel image has httpd
       # (the "no ooRexx" case failed on "it installed nothing").
+      # A student's Mac updates Homebrew before "brew install"; GitHub's
+      # images do not (HOMEBREW_NO_AUTO_UPDATE), so their formulae are those
+      # of the image. On 11 Dec 2026 the Intel image still asked for httpd
+      # 2.4.71, which Apache no longer serves (Intel builds from source).
+      - name: Homebrew, updated as on a student's Mac
+        run: brew update --quiet
+
       - name: What the machine has
         run: |
           sw_vers; uname -m; brew --prefix; brew --version | head -1
