@@ -93,12 +93,15 @@ jobs:
           ls -ld /usr/local /usr/local/share 2>&1
           # The installer wants a machine with no Apache from Homebrew.
           # Since 7 Dec 2026 the macos-15-intel image has PHP, which depends
-          # on httpd: remove httpd all the same (nothing here uses PHP).
+          # on httpd: remove httpd all the same, and what needs it (nothing
+          # here uses PHP). Leaving PHP made the uninstaller's "brew uninstall
+          # httpd" refuse, rightly, on 11 Dec 2026: a clean machine has neither.
           users=""
           if brew list httpd >/dev/null 2>&1; then
             users=$(brew uses --installed httpd 2>/dev/null | tr '\n' ' ')
             brew services stop httpd >/dev/null 2>&1 || true
             brew uninstall --ignore-dependencies httpd
+            for u in $users; do brew uninstall --ignore-dependencies "$u"; done
           fi
           echo "::notice title=${{ matrix.os }}::macOS $(sw_vers -productVersion) $(uname -m), Homebrew at $(brew --prefix). Web servers of the image: [$had] (httpd needed by: [$users]). Listening: [$listening]. /usr/local: $(ls -ld /usr/local 2>&1 | awk '{print $1, $3}')"
 
