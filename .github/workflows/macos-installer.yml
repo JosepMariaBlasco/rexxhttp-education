@@ -1,5 +1,8 @@
 # The installer for macOS (install/Mac.install.orx): installed, checked and
-# uninstalled on macOS, on Apple silicon and on Intel.
+# uninstalled on macOS. On every push, on Apple silicon. On Intel only once a
+# week and when started by hand, and its failure does not fail the run: there
+# Homebrew builds everything from source (an hour or more), and what breaks is
+# usually Homebrew's (JMB, 11 Dec 2026).
 
 name: macOS installer
 
@@ -15,6 +18,8 @@ on:
       - '.github/workflows/macos-installer.yml'
       - '.github/oorexx-newest.sh'
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'     # Sundays, 03:17 UTC: Intel too
 
 permissions:
   contents: read
@@ -25,8 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: ${{ fromJSON(github.event_name == 'push' && '["macos-latest"]' || '["macos-latest", "macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-15-intel' }}
     # On Intel, Homebrew has no bottles and builds httpd, and the dependencies
     # that moved with it, from source in every step that installs: on 11 Dec
     # 2026 the first step was cut at 60 minutes (openssl@4 10 min, cmake 36
