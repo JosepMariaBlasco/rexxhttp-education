@@ -204,8 +204,8 @@
   -- Homebrew has no prebuilt httpd for Intel Macs (Tier 3 there since Sep
   -- 2026): it builds it, and what it needs, from source.
   If CaptureLine("uname -m") == "x86_64" Then Do
-    Say "    (on an Intel Mac Homebrew builds Apache from source:"
-    Say "    this takes several minutes)"
+    Say "    (on an Intel Mac Homebrew builds Apache, and what it needs,"
+    Say "    from source: this can take an hour or more)"
   End
   Say "  - RexxHTTP sources -> " || cgiBinDir
   Say "  - config fragment  -> " || extraConf
