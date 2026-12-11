@@ -201,6 +201,12 @@
   Say
   Say "About to install, under the Homebrew prefix" prefix":"
   Say "  - Apache (brew install httpd), listening on port 8080"
+  -- Homebrew has no prebuilt httpd for Intel Macs (Tier 3 there since Sep
+  -- 2026): it builds it, and what it needs, from source.
+  If CaptureLine("uname -m") == "x86_64" Then Do
+    Say "    (on an Intel Mac Homebrew builds Apache from source:"
+    Say "    this takes several minutes)"
+  End
   Say "  - RexxHTTP sources -> " || cgiBinDir
   Say "  - config fragment  -> " || extraConf
   Say "  - then smoke-test the landing page at http://localhost:8080/"

@@ -186,7 +186,9 @@ an Apache that already exists is done by hand, as &RefBook; explains.</para>
 <para>One thing per platform is worth having ready before you start: on
 <emphasis role="bold">Linux</emphasis> (Debian, Ubuntu, or WSL), the
 <command>sudo</command> password; on <emphasis role="bold">macOS</emphasis>,
-<application>Homebrew</application> already installed. To install RexxHTTP, go to
+<application>Homebrew</application> already installed. On a Mac with an Intel
+processor, Homebrew has no ready-made Apache and builds it from source, so the
+installation takes several minutes longer. To install RexxHTTP, go to
 the unpacked package and run:</para>
 
 <programlisting>cd install
