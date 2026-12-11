@@ -27,7 +27,10 @@ jobs:
       matrix:
         os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    # On Intel, Homebrew has no bottles and builds httpd (and, the first time,
+    # what it needs) from source in every step that installs: measured on 11
+    # Dec 2026, more than 15 minutes for the first. Apple silicon pours.
+    timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 180 || 40 }}
     steps:
       - uses: actions/checkout@v5
 
@@ -99,7 +102,7 @@ jobs:
           echo "::notice title=${{ matrix.os }}::ooRexx's image: top folder $(basename "$top"), rexx at ${rexx#$RUNNER_TEMP/oorexx-image/}"
 
       - name: 'install.command with ooRexx off the PATH and in quarantine'
-        timeout-minutes: 15
+        timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 60 || 15 }}
         run: sh install/macos/test-command.sh install
 
       - name: ooRexx on the PATH, for what follows
@@ -108,10 +111,10 @@ jobs:
 
       - name: Install, check, uninstall
         if: always()
-        timeout-minutes: 15
+        timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 60 || 15 }}
         run: sh install/macos/test-installer.sh
 
       - name: Again on another port, keeping Apache when uninstalling
         if: always()
-        timeout-minutes: 15
+        timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 60 || 15 }}
         run: sh install/macos/test-installer.sh 8090 keep-apache
