@@ -89,7 +89,12 @@ What it does on each system:
 - **Linux** (Debian and Ubuntu, WSL included) — it installs Apache with
   `apt-get`, so it asks for the `sudo` password.
 - **macOS** — it installs Homebrew's `httpd`, which listens on port 8080 and
-  needs no administrator rights.
+  needs no administrator rights. On an Intel Mac, Homebrew has no ready-made
+  packages and builds Apache, and what it needs, from source: it can take an
+  hour or more. If it then stops on a folder under `Cellar` that does not
+  exist (`Cellar/pcre2/10.49`, on 11 Dec 2026), a library Apache needs is out
+  of date and Homebrew did not update it by itself: update that library alone
+  (`brew upgrade pcre2`, in that example) and install again.
 
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.

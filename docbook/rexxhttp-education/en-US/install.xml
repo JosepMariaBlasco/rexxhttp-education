@@ -189,7 +189,12 @@ an Apache that already exists is done by hand, as &RefBook; explains.</para>
 <application>Homebrew</application> already installed. On a Mac with an Intel
 processor, Homebrew has no ready-made Apache: it builds it from source, together
 with whatever it needs that has changed, so the installation can take an hour
-or more. To install RexxHTTP, go to
+or more. If it then stops saying that a folder under
+<filename>Cellar</filename> does not exist (for instance
+<filename>Cellar/pcre2/10.49</filename>), a library that Apache needs is out of
+date and Homebrew did not bring it up to date by itself: update that library
+alone (<command>brew upgrade pcre2</command>, in that example) and install
+again. To install RexxHTTP, go to
 the unpacked package and run:</para>
 
 <programlisting>cd install
