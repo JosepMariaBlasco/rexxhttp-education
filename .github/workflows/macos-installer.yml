@@ -69,22 +69,6 @@ jobs:
       - name: Homebrew, updated as on a student's Mac
         run: brew update --quiet
 
-      # 11 Dec 2026, Intel: after building httpd's dependencies, "brew install
-      # httpd" stopped on "No such file or directory - /usr/local/Cellar/
-      # pcre2/10.49". Show pcre2's state, and bring it up to date if it is
-      # behind, to see whether that is the cause.
-      - name: pcre2, as Homebrew sees it
-        if: matrix.os == 'macos-15-intel'
-        timeout-minutes: 30
-        run: |
-          brew info pcre2 | head -5 || true
-          ls -la "$(brew --prefix)/opt/pcre2" "$(brew --prefix)/Cellar/pcre2" 2>&1 || true
-          if brew outdated --formula | grep -qx pcre2; then
-            echo "::notice title=pcre2::outdated, upgrading it"
-            brew upgrade pcre2
-            ls -la "$(brew --prefix)/Cellar/pcre2"
-          fi
-
       - name: What the machine has
         run: |
           sw_vers; uname -m; brew --prefix; brew --version | head -1

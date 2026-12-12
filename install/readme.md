@@ -91,10 +91,10 @@ What it does on each system:
 - **macOS** — it installs Homebrew's `httpd`, which listens on port 8080 and
   needs no administrator rights. On an Intel Mac, Homebrew has no ready-made
   packages and builds Apache, and what it needs, from source: it can take an
-  hour or more. If it then stops on a folder under `Cellar` that does not
-  exist (`Cellar/pcre2/10.49`, on 11 Dec 2026), a library Apache needs is out
-  of date and Homebrew did not update it by itself: update that library alone
-  (`brew upgrade pcre2`, in that example) and install again.
+  hour or more. There the installer first upgrades, in Homebrew, the
+  libraries Apache needs that are out of date, and only those: on 11 Dec 2026
+  `brew install httpd` left an old `pcre2` as it was and stopped on a missing
+  `Cellar/pcre2/10.49`.
 
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.

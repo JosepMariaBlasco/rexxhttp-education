@@ -203,9 +203,11 @@
   Say "  - Apache (brew install httpd), listening on port 8080"
   -- Homebrew has no prebuilt httpd for Intel Macs (Tier 3 there since Sep
   -- 2026): it builds it, and what it needs, from source.
-  If CaptureLine("uname -m") == "x86_64" Then Do
-    Say "    (on an Intel Mac Homebrew builds Apache, and what it needs,"
-    Say "    from source: this can take an hour or more)"
+  intel = CaptureLine("uname -m") == "x86_64"
+  If intel Then Do
+    Say "    (on an Intel Mac, first bringing up to date what Apache needs"
+    Say "    that is out of date in Homebrew; Homebrew builds all of it from"
+    Say "    source there: this can take an hour or more)"
   End
   Say "  - RexxHTTP sources -> " || cgiBinDir
   Say "  - config fragment  -> " || extraConf
@@ -220,6 +222,24 @@
 --------------------------------------------------------------------------------
 -- Step 6: Install Apache                                                     --
 --------------------------------------------------------------------------------
+
+  -- On an Intel Mac, "brew install httpd" does not always update what httpd
+  -- needs: on 11 Dec 2026 httpd 2.4.72 wanted pcre2 10.49, left an installed
+  -- pcre2 10.48 as it was, and stopped on a missing Cellar/pcre2/10.49. So
+  -- the out-of-date dependencies of httpd, and only those, are upgraded first
+  -- (Rony, 12 Dec 2026).
+  If intel Then Do
+    stale = OutdatedDependencies("httpd")
+    If stale \== "" Then Do
+      Say
+      Say "Bringing up to date what Apache needs (brew upgrade" stale")..."
+      If SysCmd("brew upgrade" stale "2>&1") \== 0 Then Do
+        Say "  ERROR: 'brew upgrade" stale"' failed."
+        Return 1
+      End
+      Say "  OK."
+    End
+  End
 
   Say
   Say "Installing Apache (brew install httpd)..."
@@ -659,6 +679,29 @@ StripInclude: Procedure
   End
   Call Stream conf, "C", "Close"
   Return
+
+/******************************************************************************/
+/* OutdatedDependencies: the formulae that a formula needs (brew deps, all    */
+/* the way down) and that Homebrew has out of date (brew outdated), blank-   */
+/* separated; "" if none.                                                     */
+/******************************************************************************/
+OutdatedDependencies:
+  Use Strict Arg formula
+  needs = .Set~new
+  out = .Array~new
+  Address System "brew deps" formula,
+    With Output Using (out) Error Using (.Array~new)
+  Do line Over out
+    If line~strip \== "" Then needs~put(line~strip)
+  End
+  stale = ""
+  out = .Array~new
+  Address System "brew outdated --formula --quiet",
+    With Output Using (out) Error Using (.Array~new)
+  Do line Over out
+    If needs~hasIndex(line~strip) Then stale = stale line~strip
+  End
+  Return stale~strip
 
 /******************************************************************************/
 /* CaptureLine: run a command, return its first line of stdout (stripped).    */
