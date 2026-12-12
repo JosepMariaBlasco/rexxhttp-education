@@ -82,7 +82,7 @@ jobs:
           # httpd" refuse, rightly, on 11 Dec 2026: a clean machine has neither.
           users=""
           if brew list httpd >/dev/null 2>&1; then
-            users=$(brew uses --installed httpd 2>/dev/null | tr '\n' ' ')
+            users=$(brew uses --installed --include-build httpd 2>/dev/null | tr '\n' ' ')
             brew services stop httpd >/dev/null 2>&1 || true
             brew uninstall --ignore-dependencies httpd
             for u in $users; do brew uninstall --ignore-dependencies "$u"; done
