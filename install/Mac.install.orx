@@ -151,6 +151,43 @@
   End
   Say "  OK."
 
+--------------------------------------------------------------------------------
+-- Step 3b: MacPorts, if it is here                                           --
+--------------------------------------------------------------------------------
+
+  -- MacPorts lives in /opt/local. Its tools (pkg-config, *-config scripts)
+  -- can confuse what Homebrew builds from source if they come first in the
+  -- PATH, so Homebrew runs here without /opt/local in the PATH. On an Intel
+  -- Mac, where Homebrew builds everything, the installer also offers to move
+  -- what was installed with MacPorts to Homebrew and to set MacPorts aside
+  -- (macos/macports-to-homebrew.rex; Rony, 12 Dec 2026).
+  intel = CaptureLine("uname -m") == "x86_64"
+  If SysIsFile("/opt/local/bin/port") Then Do
+    Say "MacPorts is installed (/opt/local)."
+    Call DropFromPath "/opt/local"
+    Say "  Homebrew will run here without /opt/local in the PATH."
+    here = FileSpec("Location", .context~package~name)
+    tool = here"macos/macports-to-homebrew.rex"
+    If intel Then Do
+      If assumeYes Then Do
+        Say "  To move it to Homebrew, run" tool
+        Say "  (it is not offered with --yes)."
+      End
+      Else Do
+        Say "  On an Intel Mac Homebrew and MacPorts get in each other's way."
+        Say "  It can move what you installed with MacPorts to Homebrew, and"
+        Say "  set MacPorts aside (it can be put back). It shows a plan first."
+        If AskNo("Move from MacPorts to Homebrew now?") Then Do
+          If SysCmd("rexx" tool) \== 0 Then Do
+            Say "  STOP: moving from MacPorts did not finish. Nothing else was"
+            Say "  changed by this installer."
+            Return 1
+          End
+        End
+      End
+    End
+  End
+
   -- All macOS paths derive from the Homebrew prefix.
   prefix = CaptureLine("brew --prefix")
   If prefix == "" Then Do
@@ -203,7 +240,6 @@
   Say "  - Apache (brew install httpd), listening on port 8080"
   -- Homebrew has no prebuilt httpd for Intel Macs (Tier 3 there since Sep
   -- 2026): it builds it, and what it needs, from source.
-  intel = CaptureLine("uname -m") == "x86_64"
   If intel Then Do
     Say "    (on an Intel Mac, first bringing up to date what Apache needs"
     Say "    that is out of date in Homebrew; Homebrew builds all of it from"
@@ -702,6 +738,23 @@ OutdatedDependencies:
     If needs~hasIndex(line~strip) Then stale = stale line~strip
   End
   Return stale~strip
+
+/******************************************************************************/
+/* DropFromPath: remove from this process's PATH (and so from every command   */
+/* it runs) the entries under a directory.                                    */
+/******************************************************************************/
+DropFromPath:
+  Use Strict Arg dir
+  kept = ""
+  rest = Value("PATH", , "ENVIRONMENT")
+  Do While rest \== ""
+    Parse Var rest entry ":" rest
+    If entry == dir | entry~startsWith(dir"/") Then Iterate
+    If kept == "" Then kept = entry
+    Else kept = kept":"entry
+  End
+  Call Value "PATH", kept, "ENVIRONMENT"
+  Return
 
 /******************************************************************************/
 /* CaptureLine: run a command, return its first line of stdout (stripped).    */

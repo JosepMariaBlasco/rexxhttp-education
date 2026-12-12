@@ -1,0 +1,134 @@
+# MacPorts next to Homebrew (Rony, 12 Dec 2026): on a Mac with MacPorts, the
+# installer runs Homebrew without /opt/local in the PATH, and
+# install/macos/macports-to-homebrew.rex moves what was installed with
+# MacPorts to Homebrew and sets MacPorts aside, and puts it back with --undo.
+# On Apple silicon, where Homebrew pours bottles: the tool's logic is the
+# same on Intel, which the macOS installer workflow tests on Sundays.
+
+name: MacPorts and Homebrew
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'install/Mac.install.orx'
+      - 'install/InstallHelpers.cls'
+      - 'install/macos/macports-to-homebrew.rex'
+      - '.github/workflows/macports.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MACPORTS_VERSION: 2.12.7
+
+jobs:
+  macports:
+    name: MacPorts next to Homebrew on macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Which ooRexx
+        run: bash .github/oorexx-newest.sh macos.arm64.x86_64.dmg
+
+      - name: ooRexx's disk image, kept from an earlier run
+        id: oorexx
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx.dmg
+          key: oorexx-macos-${{ env.OOREXX_REV }}
+
+      - name: ooRexx's disk image, downloaded
+        if: steps.oorexx.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx.dmg" "$OOREXX_URL"
+
+      - name: ooRexx, from its disk image, on the PATH
+        timeout-minutes: 5
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/oorexx-image" "$RUNNER_TEMP/oorexx.dmg" | tail -1
+          rexx=$(find "$RUNNER_TEMP/oorexx-image" -type f -name rexx -perm +111 | head -1)
+          top=$(dirname "$(dirname "$rexx")")
+          cp -R "$top" /Applications/
+          hdiutil detach "$RUNNER_TEMP/oorexx-image" >/dev/null
+          xattr -dr com.apple.quarantine "/Applications/$(basename "$top")" 2>/dev/null || true
+          echo "/Applications/$(basename "$top")/bin" >> "$GITHUB_PATH"
+
+      - name: A machine with no Apache from Homebrew
+        run: |
+          rexx -v | head -1
+          if brew list httpd >/dev/null 2>&1; then
+            users=$(brew uses --installed --include-build httpd 2>/dev/null | tr '\n' ' ')
+            brew services stop httpd >/dev/null 2>&1 || true
+            brew uninstall --ignore-dependencies httpd
+            for u in $users; do brew uninstall --ignore-dependencies "$u"; done
+          fi
+
+      # MacPorts' own installer for this macOS, and three small ports: one
+      # with the same name in Homebrew (xz), one with another known name
+      # (pkgconfig: pkgconf), one whose Homebrew name the tool does not know
+      # (gnutar: gnu-tar), so that it is listed as having none.
+      - name: MacPorts, with three ports
+        timeout-minutes: 20
+        run: |
+          v=$(sw_vers -productVersion | cut -d. -f1)
+          case "$v" in
+            14) n=Sonoma ;; 15) n=Sequoia ;; 26) n=Tahoe ;;
+            *) echo "::error title=MacPorts::no package name known for macOS $v"; exit 1 ;;
+          esac
+          pkg="MacPorts-$MACPORTS_VERSION-$v-$n.pkg"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/macports.pkg" "https://github.com/macports/macports-base/releases/download/v$MACPORTS_VERSION/$pkg"
+          sudo installer -pkg "$RUNNER_TEMP/macports.pkg" -target / >/dev/null
+          /opt/local/bin/port version
+          sudo /opt/local/bin/port -N install xz pkgconfig gnutar
+          /opt/local/bin/port -q echo requested
+          echo /opt/local/bin >> "$GITHUB_PATH"
+          echo "::notice title=MacPorts::$pkg, ports: $(/opt/local/bin/port -q echo requested | awk '{print $1}' | tr '\n' ' ')"
+
+      - name: The installer runs Homebrew without /opt/local in the PATH
+        timeout-minutes: 20
+        run: |
+          fail() { echo "::error title=installer with MacPorts::$1"; exit 1; }
+          command -v port || fail "port is not on the PATH, so this tests nothing"
+          (cd install && rexx install.rex --yes) 2>&1 | tee "$RUNNER_TEMP/install.out"
+          grep -q "MacPorts is installed (/opt/local)." "$RUNNER_TEMP/install.out" || fail "it did not see MacPorts"
+          grep -q "Homebrew will run here without /opt/local in the PATH." "$RUNNER_TEMP/install.out" || fail "it did not say so"
+          curl -sSf http://localhost:8080/ | grep -q RexxHTTP || fail "the site does not answer"
+          (cd install && rexx uninstall.rex --yes) 2>&1 | tail -5
+          ! brew list httpd >/dev/null 2>&1 || fail "httpd is still installed"
+          echo "ok    installer with MacPorts here"
+
+      - name: The tool says no without --yes when told no
+        run: |
+          echo n | rexx install/macos/macports-to-homebrew.rex 2>&1 | tee "$RUNNER_TEMP/no.out"
+          test -x /opt/local/bin/port || { echo "::error title=tool::answering no moved MacPorts"; exit 1; }
+          grep -q "Nothing was changed." "$RUNNER_TEMP/no.out"
+          echo "ok    answering no changes nothing"
+
+      - name: The tool moves to Homebrew and sets MacPorts aside
+        timeout-minutes: 20
+        run: |
+          fail() { echo "::error title=tool::$1"; exit 1; }
+          rexx install/macos/macports-to-homebrew.rex --yes 2>&1 | tee "$RUNNER_TEMP/tool.out"
+          grep -q "       xz$" "$RUNNER_TEMP/tool.out" || fail "xz not in the plan"
+          grep -q "pkgconf (MacPorts: pkgconfig)" "$RUNNER_TEMP/tool.out" || fail "pkgconfig -> pkgconf not in the plan"
+          awk '/no Homebrew formula found/{f=1} f' "$RUNNER_TEMP/tool.out" | grep -q "gnutar" || fail "gnutar not listed as having none"
+          brew list xz >/dev/null 2>&1 || fail "brew has no xz"
+          brew list pkgconf >/dev/null 2>&1 || fail "brew has no pkgconf"
+          test ! -e /opt/local || fail "/opt/local is still there"
+          aside=$(ls -d /opt/local.moved-* | head -1)
+          test -x "$aside/bin/port" || fail "MacPorts is not in $aside"
+          echo "aside=$aside" >> "$GITHUB_ENV"
+          echo "ok    xz and pkgconf from Homebrew, gnutar listed, MacPorts in $aside"
+
+      - name: --undo puts MacPorts back
+        run: |
+          fail() { echo "::error title=undo::$1"; exit 1; }
+          rexx install/macos/macports-to-homebrew.rex --undo "$aside" 2>&1
+          test -x /opt/local/bin/port || fail "/opt/local/bin/port is not back"
+          test ! -e "$aside" || fail "$aside is still there"
+          /opt/local/bin/port -q echo requested | grep -q xz || fail "MacPorts does not know its ports"
+          echo "ok    MacPorts is back, and knows its ports"

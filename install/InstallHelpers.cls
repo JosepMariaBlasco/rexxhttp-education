@@ -381,6 +381,16 @@ BadArg:
   Return answer~caselessAbbrev("y")
 
 /******************************************************************************/
+/* AskNo: as Ask, but no is the default: for what is hard to undo.            */
+/******************************************************************************/
+::Routine AskNo Public
+  Use Strict Arg prompt
+  Call CharOut , prompt "(y/N) "
+  Parse Pull answer
+  If answer~strip == "" Then Return 0
+  Return answer~caselessAbbrev("y")
+
+/******************************************************************************/
 /* IsWindowsAdmin: is this process running elevated (Administrator)?          */
 /* "net session" needs elevation to succeed, so its exit code is a reliable   */
 /* probe that does not depend on which account we are. Windows only; on other */
