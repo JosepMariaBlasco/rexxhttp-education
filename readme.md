@@ -92,7 +92,7 @@ package is all a student needs: the processor, and its adapter for Tomcat.
 The copies are never edited here: a change is made in RexxHTTP, and the
 copies are replaced whole.
 
-The copies in this tree were taken from RexxHTTP commit `2cab122`.
+The copies in this tree were taken from RexxHTTP commit `b798673`.
 
 The copy of mod_orx
 -------------------
