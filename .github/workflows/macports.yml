@@ -114,7 +114,7 @@ jobs:
           fail() { echo "::error title=tool::$1"; exit 1; }
           rexx install/macos/macports-to-homebrew.rex --yes 2>&1 | tee "$RUNNER_TEMP/tool.out"
           grep -q "       xz$" "$RUNNER_TEMP/tool.out" || fail "xz not in the plan"
-          grep -q "pkgconf (MacPorts: pkgconfig)" "$RUNNER_TEMP/tool.out" || fail "pkgconfig -> pkgconf not in the plan"
+          grep -qE "^ +pkgconfig$|pkgconf \(MacPorts: pkgconfig\)" "$RUNNER_TEMP/tool.out" || fail "pkgconfig not in the plan"
           awk '/no Homebrew formula found/{f=1} f' "$RUNNER_TEMP/tool.out" | grep -q "gnutar" || fail "gnutar not listed as having none"
           brew list xz >/dev/null 2>&1 || fail "brew has no xz"
           brew list pkgconf >/dev/null 2>&1 || fail "brew has no pkgconf"

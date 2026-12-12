@@ -191,7 +191,14 @@ processor, Homebrew has no ready-made Apache: it builds it from source, together
 with whatever it needs that has changed, so the installation can take an hour
 or more. There the installer first brings up to date, in Homebrew, what
 Apache needs that is out of date and only that, because Homebrew does not
-always do it by itself. To install RexxHTTP, go to
+always do it by itself. If the Mac also has
+<application>MacPorts</application>, the installer runs Homebrew without
+MacPorts in the path, because MacPorts' tools can confuse what Homebrew
+builds; and on an Intel Mac it offers to move what was installed with MacPorts
+to Homebrew and to set MacPorts aside, after showing what it would do. That
+is <filename>install/macos/macports-to-homebrew.rex</filename>, which can also
+be run by itself; it moves MacPorts to a folder next to it instead of deleting
+it, and puts it back with <option>--undo</option>. To install RexxHTTP, go to
 the unpacked package and run:</para>
 
 <programlisting>cd install

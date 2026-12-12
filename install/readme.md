@@ -95,6 +95,24 @@ What it does on each system:
   libraries Apache needs that are out of date, and only those: on 11 Dec 2026
   `brew install httpd` left an old `pcre2` as it was and stopped on a missing
   `Cellar/pcre2/10.49`.
+- **macOS with MacPorts** — if `/opt/local/bin/port` is there, the installer
+  runs Homebrew without `/opt/local` in the `PATH` (MacPorts' `pkg-config` and
+  `*-config` scripts can confuse Homebrew's builds). On an Intel Mac it also
+  offers, defaulting to no, `macos/macports-to-homebrew.rex`, which can be run
+  by itself on any Mac:
+
+  ```
+  rexx macos/macports-to-homebrew.rex            # shows a plan, asks
+  rexx macos/macports-to-homebrew.rex --undo /opt/local.moved-...
+  ```
+
+  It finds the Homebrew formula for each port asked for (`port echo
+  requested`: the same name, or a known other one, such as `python312` →
+  `python@3.12` or `pkgconfig` → `pkgconf`), lists the ports that have none,
+  installs the others with `brew`, and then sets MacPorts aside rather than
+  delete it: its launchd services are stopped and `/opt/local` is moved to
+  `/opt/local.moved-YYYYMMDD-HHMMSS` (this needs `sudo`). `--undo` moves it
+  back; what was installed with Homebrew stays.
 
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.
