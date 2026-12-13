@@ -110,9 +110,9 @@
 /*                  list; see FirstFreePort in Windows.install.orx)           */
 /*   user        -- 0 | 1   (Windows only; a user-level install with no       */
 /*                  service and no elevation, rooted under the home)          */
-/*   modOrx      -- 0 | 1   (install only; not on macOS yet; serve RexxHTTP   */
-/*                  through mod_orx: built from the package's copy on Linux,  */
-/*                  the graphical installer's binaries on Windows)            */
+/*   modOrx      -- 0 | 1   (install only; serve RexxHTTP through mod_orx:    */
+/*                  built from the package's copy on Linux and macOS, the     */
+/*                  graphical installer's binaries on Windows)                */
 /******************************************************************************/
 ::Routine ParseArgs Public
   Use Strict Arg mode
@@ -209,17 +209,13 @@
         opts~user = 1
       End
 
-      -- mod_orx: built from the package's copy (mod_orx/) on Linux; on
-      -- Windows, the graphical installer's binaries. Not on macOS yet, where
-      -- the option is refused rather than ignored.
+      -- mod_orx: built from the package's copy (mod_orx/) on Linux and
+      -- macOS; on Windows, the graphical installer's binaries.
       When "--mod-orx" Then Do
         If mode \== "install" Then
           Return BadArg(opts, -
             "--mod-orx is only valid for install; uninstall removes mod_orx" -
             "by itself.")
-        If OSType() == "MacOS" Then
-          Return BadArg(opts, -
-            "--mod-orx is not available on macOS yet.")
         opts~modOrx = 1
       End
 

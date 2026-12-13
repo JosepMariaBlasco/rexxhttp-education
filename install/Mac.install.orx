@@ -49,6 +49,8 @@
 /*                  kept out of the handlers of the site (every page was a    */
 /*                  redirect loop). The uninstaller goes under the Homebrew   */
 /*                  prefix. The smoke test waits for Apache.                  */
+/* 20261213    1.2  --mod-orx: build mod_orx from the package's copy with     */
+/*                  Homebrew's apxs, as on Linux.                             */
 /*                                                                            */
 /******************************************************************************/
 
@@ -87,6 +89,9 @@
   sources = "HTTP.Request.cls HTTP.Response.cls HTTP.OutputStream.cls" -
             "HTTP.Cookie.cls RexxHTTP.rex"
 
+  -- The package's copy of mod_orx, built with --mod-orx (see Step 7c).
+  modOrxSrc = srcRoot || sep"mod_orx"
+
 --------------------------------------------------------------------------------
 -- Argument parsing                                                           --
 --------------------------------------------------------------------------------
@@ -95,6 +100,7 @@
   assumeYes  = opts~assumeYes
   uninstall  = (opts~mode == "uninstall")
   keepApache = opts~keepApache
+  modOrx     = opts~modOrx
 
   -- The Apache Listen port. Homebrew's httpd ships httpd.conf with "Listen
   -- 8080" (it runs unprivileged, so 8080 rather than 80), so 8080 is the
@@ -198,6 +204,7 @@
   docRoot   = prefix"/var/www"
   confFile  = prefix"/etc/httpd/httpd.conf"
   extraConf = prefix"/etc/httpd/extra/rexxhttp.conf"
+  modOrxDir = ModOrxDir(prefix)
 
 --------------------------------------------------------------------------------
 -- Step 4: Stop if the httpd formula is already installed (clean-machine)     --
@@ -247,6 +254,10 @@
   End
   Say "  - RexxHTTP sources -> " || cgiBinDir
   Say "  - config fragment  -> " || extraConf
+  If modOrx Then Do
+    Say "  - mod_orx, built here from the package's copy, to serve RexxHTTP"
+    Say "    mod_orx.so and oorexx-host -> " || modOrxDir
+  End
   Say "  - then smoke-test the landing page at http://localhost:8080/"
   Say
   If \assumeYes Then
@@ -312,6 +323,30 @@
   Say "  OK."
 
 --------------------------------------------------------------------------------
+-- Step 7c: mod_orx, with --mod-orx                                           --
+--------------------------------------------------------------------------------
+-- mod_orx runs RexxHTTP.rex inside a pool of ooRexx processes that Apache
+-- keeps alive, instead of starting a CGI for every request. As on Linux, it
+-- is built here, from the package's copy (mod_orx/): a module built elsewhere
+-- would depend on this Mac's Apache and on where its ooRexx lives. It needs
+-- Homebrew's apxs (it comes with httpd), Apple's Command Line Tools (which
+-- Homebrew itself needs, so they are here) and ooRexx's API headers, which
+-- ooRexx's disk image has beside rexx (PREFIX/include, for rexx in
+-- PREFIX/bin). Nothing is installed to build it, so nothing has to be taken
+-- away again but mod_orx itself: the module and the host go to a directory
+-- of their own (ModOrxDir), not into Homebrew's Cellar, where an upgrade of
+-- httpd would drop them. The recipe of mod_orx's README is added to the
+-- fragment in Step 8.
+
+  modOrxRecord = ""
+  If modOrx Then Do
+    Say "Installing mod_orx..."
+    modOrxRecord = InstallModOrx(modOrxSrc, modOrxDir, prefix"/bin/apxs")
+    If modOrxRecord == "" Then Return 1
+    Say "  OK."
+  End
+
+--------------------------------------------------------------------------------
 -- Step 8: Write the RexxHTTP Include fragment and reference it               --
 --------------------------------------------------------------------------------
 
@@ -324,6 +359,13 @@
   -- package was planted under, where src/RexxHTTP.CommonRoutines.cls now lives.
   setEnv = RexxHTTPSetEnvLines(docRoot, "    ")~strip("T", .endOfLine)
   frag = frag~changeStr("%SETENV%", setEnv)
+  -- With mod_orx, its recipe follows (see the OrxConf resource).
+  If modOrx Then Do
+    orx = .Resources~OrxConf~makeString("L", "0A"x)
+    orx = orx~changeStr("%modOrxDir%", modOrxDir)
+    orx = orx~changeStr("%cgiBin%", cgiBinDir)
+    frag = frag || "0A"x || orx
+  End
   -- The fragment ships "ServerName localhost"; when we are on a non-default
   -- port, name the server with it so redirects and self-references use it.
   If port \== 8080 Then
@@ -450,7 +492,8 @@
   If port == 8080 Then manifestPort = ""
                   Else manifestPort = port
   -- Mac: no serverRoot
-  Call WriteManifest ManifestPath("MacOS", mgmtDir), "", manifestPort
+  Call WriteManifest ManifestPath("MacOS", mgmtDir), "", manifestPort, -
+                     modOrxRecord
   -- The htdocs manifest: the files planted in docRoot under the exclusion
   -- model, so the uninstall retires exactly those and leaves operator files
   -- untouched. No sudo on Mac (user owns the prefix), so write it straight to
@@ -482,10 +525,18 @@
     Call SysSleep 1
   End
 
+  -- With mod_orx, the page must also have come from it: its host is running
+  -- (Apache starts it when it starts).
+  hostUp = 1
+  If modOrx Then
+    hostUp = (SysCmd("pgrep -x oorexx-host >/dev/null 2>&1") == 0)
+
   Say
-  If body~caselessContains("RexxHTTP") Then Do
+  If body~caselessContains("RexxHTTP"), hostUp Then Do
     Say "============================================================"
     Say " SUCCESS: RexxHTTP for Education is installed and running."
+    If modOrx Then
+      Say " RexxHTTP is served through mod_orx."
     Say "============================================================"
     Say
     Say " Open it in a browser at:  " || baseUrl"/"
@@ -512,6 +563,8 @@
     Say " WARNING: install finished, but the smoke test did not return"
     Say " the expected output. " || baseUrl"/ returned:"
     Say "   " || body~strip~left(200)
+    If \hostUp Then
+      Say " mod_orx's host (oorexx-host) is not running."
     Say " Check" prefix"/var/log/httpd/error_log and the config fragment."
     Say "============================================================"
     Return 1
@@ -557,12 +610,19 @@ Uninstall: Procedure
   docRoot   = prefix"/var/www"
   confFile  = prefix"/etc/httpd/httpd.conf"
   extraConf = prefix"/etc/httpd/extra/rexxhttp.conf"
+  modOrxDir = ModOrxDir(prefix)
+
+  -- Did the install add mod_orx? The manifest says.
+  mgmtDir = ManagementDir("MacOS", prefix)
+  modOrx  = (ReadManifestModOrx(ManifestPath("MacOS", mgmtDir))~word(1) == "yes")
 
   Say "About to remove, under the Homebrew prefix" prefix":"
   Say "  - the RexxHTTP Include line from" confFile
   Say "  - the config fragment" extraConf
   Say "  - the RexxHTTP sources from" cgiBinDir
   Say "  - the files RexxHTTP planted in" docRoot "(per the install manifest)"
+  If modOrx Then
+    Say "  - mod_orx (" || modOrxDir || ")"
   If \keepApache Then
     Say "  - Apache itself (brew uninstall httpd), to undo the install"
   Else
@@ -598,6 +658,21 @@ Uninstall: Procedure
   End
   Say "  OK."
 
+  -- 3b. mod_orx, if the install added it: the module and the host. Its
+  -- configuration went with the fragment. Apache is stopped, and its host
+  -- processes end by themselves once they see it gone; any still there after
+  -- ten seconds are stopped here, before their program is deleted.
+  If modOrx Then Do
+    Say "Removing mod_orx ("modOrxDir")..."
+    host = modOrxDir"/oorexx-host"
+    Do 10 While SysCmd("pgrep -f" '"^'host'"' ">/dev/null 2>&1") == 0
+      Call SysSleep 1
+    End
+    Call SysCmd "pkill -f" '"^'host'"' ">/dev/null 2>&1"
+    Address System "rm -rf" '"'modOrxDir'"'
+    Say "  OK."
+  End
+
   -- 4. Remove everything the installer planted in docRoot, and nothing else.
   -- Read the htdocs manifest written at install time and retire exactly those
   -- files, pruning the directories they leave empty. Operator files (and the
@@ -605,7 +680,6 @@ Uninstall: Procedure
   -- behaviour that matters on the --keep-apache path. If the manifest is
   -- missing (an install predating the exclusion model), there is nothing to
   -- walk and the step is a no-op. No sudo on Mac (the user owns the prefix).
-  mgmtDir = ManagementDir("MacOS", prefix)
   planted = ReadHtdocsManifest(HtdocsManifestPath("MacOS", mgmtDir))
   Say "Removing" planted~items "planted files from" docRoot"..."
   Call UnplantHtdocs docRoot, planted, ""
@@ -767,6 +841,108 @@ CaptureLine:
   Return ""
 
 /******************************************************************************/
+/* ModOrxDir: where the installer puts mod_orx's module and host, with        */
+/* --mod-orx: a directory of their own under the Homebrew prefix (which the   */
+/* user owns), outside the Cellar.                                            */
+/******************************************************************************/
+ModOrxDir: Procedure
+  Use Strict Arg prefix
+  Return prefix"/lib/rexxhttp-mod_orx"
+
+/******************************************************************************/
+/* InstallModOrx: Step 7c. Builds mod_orx from the package's copy in a        */
+/* temporary directory, with Homebrew's apxs and ooRexx's API, and installs   */
+/* the module and the host in modOrxDir. The host's place is built into the   */
+/* module (mod_orx's Makefile, BINDIR), so no OoRexxHost is needed. Returns   */
+/* what the manifest records for the uninstall ("yes": nothing was installed  */
+/* to build it), or "" on a failure, after saying what failed.               */
+/******************************************************************************/
+InstallModOrx: Procedure
+  Use Strict Arg modOrxSrc, modOrxDir, apxs
+
+  If \SysFileExists(modOrxSrc"/Makefile") Then Do
+    Say "  ERROR: the package has no copy of mod_orx ("modOrxSrc")."
+    Return ""
+  End
+
+  -- Apple's Command Line Tools: the compilers and make. Asked with
+  -- xcode-select, because without them /usr/bin/make and /usr/bin/c++ only
+  -- open a window that offers to install them.
+  If SysCmd("xcode-select -p >/dev/null 2>&1") \== 0 Then Do
+    Say "  ERROR: Apple's Command Line Tools are not installed. mod_orx is"
+    Say "  built with them. Install them with"
+    Say "    xcode-select --install"
+    Say "  and run this installer again."
+    Return ""
+  End
+
+  If \SysIsFile(apxs) Then Do
+    Say "  ERROR: Homebrew's httpd has no apxs ("apxs")."
+    Return ""
+  End
+
+  -- ooRexx's prefix: rexx is PREFIX/bin/rexx (following any symbolic link),
+  -- its API headers are in PREFIX/include and its libraries in PREFIX/lib.
+  rexxPath = SysSearchPath("PATH", "rexx")
+  orxPrefix = ""
+  If rexxPath \== "" Then Do
+    out = .Array~new
+    Address System "readlink -f" '"'rexxPath'"' -
+      With Output Using (out) Error Using (.Array~new)
+    If out~items > 0 Then rexxPath = out[1]
+    orxPrefix = .File~new(rexxPath)~parentFile~parent
+  End
+  If orxPrefix == "" Then Do
+    Say "  ERROR: cannot find where rexx is."
+    Return ""
+  End
+  If \SysFileExists(orxPrefix"/include/oorexxapi.h") Then Do
+    Say "  ERROR: ooRexx's API headers are not in" orxPrefix"/include."
+    Say "  mod_orx is built against them; they come with ooRexx's disk image."
+    Return ""
+  End
+  If \SysFileExists(orxPrefix"/lib/librexx.dylib") Then Do
+    Say "  ERROR: ooRexx's libraries are not in" orxPrefix"/lib."
+    Return ""
+  End
+  -- mod_orx's Makefile does not quote these paths.
+  If orxPrefix~pos(" ") > 0 | modOrxDir~pos(" ") > 0 Then Do
+    Say "  ERROR: mod_orx cannot be built with a blank in" -
+        "'"orxPrefix"' or '"modOrxDir"'."
+    Return ""
+  End
+
+  -- Build in a temporary directory, so that the package stays as it came.
+  build = CaptureLine("mktemp -d ${TMPDIR:-/tmp}/rexxhttp-mod_orx.XXXXXXXX")
+  If build == "" Then Do
+    Say "  ERROR: Could not create a temporary directory."
+    Return ""
+  End
+  log = build"/build.log"
+  Address System "cp -R" '"'modOrxSrc'/."' '"'build'"'
+  Address System "make -C" '"'build'"' "APXS="apxs "OOREXX_PREFIX="orxPrefix -
+                 "BINDIR="modOrxDir ">" '"'log'"' "2>&1"
+  If RC \== 0 Then Do
+    Say "  ERROR: Failed to build mod_orx. The end of the build's log:"
+    Address System "tail -n 20" '"'log'"'
+    Address System "rm -rf" '"'build'"'
+    Return ""
+  End
+  Address System "mkdir -p" '"'modOrxDir'"'
+  Address System "install -m 755" '"'build'/module/.libs/mod_orx.so"' -
+                 '"'modOrxDir'/mod_orx.so"'
+  Address System "install -m 755" '"'build'/build/oorexx-host"' -
+                 '"'modOrxDir'/oorexx-host"'
+  Address System "rm -rf" '"'build'"'
+  If \SysFileExists(modOrxDir"/mod_orx.so") | -
+     \SysFileExists(modOrxDir"/oorexx-host") Then Do
+    Say "  ERROR: mod_orx was built, but it is not all in" modOrxDir"."
+    Return ""
+  End
+
+  Return "yes"
+
+/******************************************************************************/
 /* Resources: the files this installer generates.                             */
 /******************************************************************************/
 
@@ -840,6 +1016,28 @@ Action RexxHTTP /cgi-bin/RexxHTTP.rex
 # cgi-bin a file is a CGI program and nothing else.
 <Directory "%cgiBin%">
     RemoveHandler .md .rex .rexx .cls .orx .oryx .rxl
+</Directory>
+::END
+
+-- mod_orx's configuration, with --mod-orx, appended to the fragment above:
+-- the recipe of mod_orx's README. The one URL that the Action names goes to
+-- mod_orx's handler; the host is where the module was built to look for it.
+-- Unlike mod_cgi, mod_orx runs a script only where Options ExecCGI is on,
+-- ScriptAlias or not, and Homebrew's httpd.conf gives cgi-bin "Options None"
+-- (as Apache Lounge's does on Windows, where it was measured: every request
+-- a 403); so it is turned on for cgi-bin. No OoRexxPreload: for RexxHTTP's
+-- classes it gains nothing measurable (mod_orx's README, "Preloading
+-- packages").
+::Resource OrxConf
+# mod_orx: RexxHTTP runs in a pool of ooRexx processes that Apache keeps
+# alive, instead of as a CGI. Installed by RexxHTTP for Education's
+# installer (--mod-orx).
+LoadModule orx_module %modOrxDir%/mod_orx.so
+<Location "/cgi-bin/RexxHTTP.rex">
+    SetHandler oorexx-cgi
+</Location>
+<Directory "%cgiBin%">
+    Options +ExecCGI
 </Directory>
 ::END
 

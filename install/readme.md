@@ -81,7 +81,7 @@ anything. The options:
 |---|---|
 | `--yes` | Answer "yes" to every question. |
 | `--port N` | Have Apache listen on port N instead of the default (80 on Linux, 8080 on macOS). |
-| `--mod-orx` | Serve RexxHTTP through mod_orx (see below). Not on macOS yet. |
+| `--mod-orx` | Serve RexxHTTP through mod_orx (see below). |
 | `--help` | Show the options. |
 
 What it does on each system:
@@ -142,6 +142,13 @@ development files and a compiler (`apache2-dev`, `g++`, `make`); the
 uninstall removes mod_orx and those packages again, except the ones that
 were already there. To go back to the CGI without uninstalling:
 `sudo a2dismod orx` and restart Apache (`sudo a2enmod orx` to come back).
+
+On macOS, too, mod_orx is built on your Mac, from the same copy, with the
+`apxs` of Homebrew's Apache and Apple's Command Line Tools (Homebrew needs
+them, so they are there already; if not, `xcode-select --install`). Nothing
+else is installed for it. The module and its host go to their own folder,
+`lib/rexxhttp-mod_orx` under Homebrew's prefix (`brew --prefix`), and the
+uninstall removes it. `install.command` takes `--mod-orx` too.
 
 The same `install.rex` is what the graphical installer runs on Windows, and
 it can be run there by hand, from a console, with a Win64 ZIP of Apache

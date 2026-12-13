@@ -19,10 +19,11 @@
 # Double-click it in the Finder (macOS may ask you to confirm that you want
 # to open it), or run it from the Terminal:
 #
-#   sh install/macos/install.command [--yes] [--port N] [--no-open]
+#   sh install/macos/install.command [--yes] [--port N] [--mod-orx] [--no-open]
 #
 #   --yes      Answer "yes" to every question, those of install.rex included.
 #   --port N   Have Apache listen on port N instead of 8080.
+#   --mod-orx  Serve RexxHTTP through mod_orx (beta), built on this Mac.
 #   --no-open  Do not open the site in the browser at the end.
 #   --help     Show this.
 #
@@ -43,6 +44,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --yes)     yes=1; rexx_options="$rexx_options --yes" ;;
     --no-open) open_site=0 ;;
+    --mod-orx) rexx_options="$rexx_options --mod-orx" ;;
     --port)    [ $# -ge 2 ] || { echo "Missing value for --port."; exit 1; }
                port=$2; rexx_options="$rexx_options --port $2"; shift ;;
     --help)    sed -n '2,/^$/p' "$0" | sed -e 's/^# \{0,1\}//'; exit 0 ;;

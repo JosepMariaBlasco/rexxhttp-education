@@ -12,6 +12,7 @@ on:
     paths:
       - 'install/**'
       - 'src/**'
+      - 'mod_orx/**'
       - 'bin/**'
       - 'home-page.rex'
       - 'wrapper.rxl'
@@ -129,3 +130,15 @@ jobs:
         if: always()
         timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 150 || 15 }}
         run: sh install/macos/test-installer.sh 8090 keep-apache
+
+      # --mod-orx: mod_orx built on the Mac from the package's copy, with
+      # Homebrew's apxs.
+      - name: With mod_orx
+        if: always()
+        timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 150 || 15 }}
+        run: sh install/macos/test-installer.sh mod-orx
+
+      - name: With mod_orx, on another port, keeping Apache when uninstalling
+        if: always()
+        timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 150 || 15 }}
+        run: sh install/macos/test-installer.sh 8090 keep-apache mod-orx
