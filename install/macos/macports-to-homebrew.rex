@@ -8,7 +8,8 @@
 /* any Mac.                                                                   */
 /*                                                                            */
 /*   rexx macports-to-homebrew.rex [--yes]                                    */
-/*   rexx macports-to-homebrew.rex --undo /opt/local.moved-...                */
+/*   rexx macports-to-homebrew.rex --undo [/opt/local.moved-...]              */
+/*   rexx macports-to-homebrew.rex --delete [--yes]                           */
 /*                                                                            */
 /* It shows a plan and asks before changing anything (--yes: does not ask):   */
 /*   1. for each port you asked for (port echo requested), the Homebrew       */
@@ -19,14 +20,25 @@
 /*      /opt/local.moved-YYYYMMDD-HHMMSS. --undo puts them back.              */
 /* Moving /opt/local needs sudo. What it installed with brew stays.           */
 /*                                                                            */
+/* --undo needs the folder only if there is more than one. --delete deletes   */
+/* for good what this tool set aside, finding it by itself, and what else     */
+/* MacPorts leaves outside /opt/local (the list of MacPorts' guide,           */
+/* "Uninstalling MacPorts": its application folder, its Tcl files, receipts,  */
+/* ~/.macports, the macports user and group), and the lines MacPorts'         */
+/* installer added to the shell's profile (a copy of the profile is kept).    */
+/* It shows a plan and asks first (no is the default; --yes: does not ask),   */
+/* and refuses while MacPorts is in /opt/local, in use.                       */
+/*                                                                            */
 /* Josep Maria Blasco with Claude, 12 Dec 2026, at Rony G. Flatscher's        */
-/* request. Apache License 2.0.                                               */
+/* request; --delete and --undo without the folder on 13 Dec 2026, at his     */
+/* request too. Apache License 2.0.                                           */
 /******************************************************************************/
 
   Parse Arg args
   yes  = WordPos("--yes", args) > 0
   undo = WordPos("--undo", args)
   If undo > 0 Then Return Undo(Word(args, undo + 1))
+  If WordPos("--delete", args) > 0 Then Return Delete(yes)
 
   port = "/opt/local/bin/port"
   Say
@@ -85,7 +97,8 @@
   If plists~items > 0 Then
     Say "      stop its" plists~items "launchd service(s)"
   Say "      move /opt/local to" aside
-  Say "    To put it back: rexx macports-to-homebrew.rex --undo" aside
+  Say "    To put it back: rexx macports-to-homebrew.rex --undo"
+  Say "    To delete it for good, later: rexx macports-to-homebrew.rex --delete"
   Say
   If \yes Then
     If \AskNo("Go ahead?") Then Do
@@ -131,7 +144,8 @@
   Say "Done. Your shell may still add /opt/local/bin to the PATH (MacPorts'"
   Say "installer wrote it in your shell profile): it does no harm now that"
   Say "/opt/local is gone, and you can remove those lines."
-  Say "To put MacPorts back: rexx macports-to-homebrew.rex --undo" aside
+  Say "To put MacPorts back:      rexx macports-to-homebrew.rex --undo"
+  Say "To delete it for good:     rexx macports-to-homebrew.rex --delete"
   Return 0
 
 /******************************************************************************/
@@ -140,9 +154,27 @@
 Undo: Procedure
   Use Strict Arg aside
   Say
-  If aside == "" | \SysIsFileDirectory(aside) Then Do
-    Say "ERROR: give the folder that MacPorts was moved to, as the tool said"
-    Say "(/opt/local.moved-...)."
+  -- Without the folder: the one this tool set aside, if there is just one.
+  If aside == "" Then Do
+    asides = Asides()
+    Select
+      When asides~items == 1 Then aside = asides[1]
+      When asides~items == 0 Then Do
+        Say "There is no MacPorts set aside by this tool (/opt/local.moved-...):"
+        Say "nothing to put back."
+        Return 1
+      End
+      Otherwise
+        Say "MacPorts was set aside more than once; say which one to put back:"
+        Do a Over asides
+          Say "  rexx macports-to-homebrew.rex --undo" a
+        End
+        Return 1
+    End
+  End
+  If \SysIsFileDirectory(aside) Then Do
+    Say "ERROR:" aside "is not a folder. Give the folder that MacPorts was"
+    Say "moved to, as the tool said (/opt/local.moved-...)."
     Return 1
   End
   If SysIsFileDirectory("/opt/local") Then Do
@@ -173,6 +205,169 @@ Undo: Procedure
   Say "  OK. MacPorts is back in /opt/local. What was installed with Homebrew"
   Say "  stays; remove it with brew uninstall if you do not want it."
   Return 0
+
+/******************************************************************************/
+/* Delete: delete for good what this tool set aside, and what else MacPorts   */
+/* leaves outside /opt/local (MacPorts' guide, "Uninstalling MacPorts"), and  */
+/* the lines its installer added to the shell's profile.                     */
+/******************************************************************************/
+Delete: Procedure
+  Use Strict Arg yes
+  Say
+  Say "Deleting MacPorts for good"
+  Say "=========================="
+  Say
+  -- Only what is no longer in use: a MacPorts in /opt/local is set aside
+  -- first, by this tool without --delete.
+  If SysIsFileDirectory("/opt/local") Then Do
+    Say "MacPorts is still in /opt/local, in use: nothing was changed."
+    Say "To move what you installed with it to Homebrew and set it aside, run"
+    Say "  rexx macports-to-homebrew.rex"
+    Say "and then, when you no longer want it back, --delete."
+    Return 1
+  End
+
+  asides = Asides()
+  home = Value("HOME", , "ENVIRONMENT")
+  -- The rest of MacPorts, as its guide lists it (/opt/local apart, and its
+  -- launchd files, which this tool keeps in the folder it set aside).
+  rest = .Array~new
+  Do path Over .Array~of("/Applications/MacPorts", "/Applications/DarwinPorts", -
+               "/Library/StartupItems/DarwinPortsStartup", -
+               "/Library/Tcl/macports1.0", "/Library/Tcl/darwinports1.0", -
+               home"/.macports")
+    If SysFileExists(path) Then rest~append(path)
+  End
+  Do pattern Over .Array~of("/Library/Receipts/MacPorts*.pkg", -
+                  "/Library/Receipts/DarwinPorts*.pkg")
+    Call SysFileTree pattern, "found.", "BO"
+    Do i = 1 To found.0
+      rest~append(found.i)
+    End
+  End
+  hasUser  = (SysCmd("dscl . -read /Users/macports >/dev/null 2>&1") == 0)
+  hasGroup = (SysCmd("dscl . -read /Groups/macports >/dev/null 2>&1") == 0)
+  profiles = .Array~new
+  Do name Over .Array~of(".zprofile", ".bash_profile", ".bash_login", ".profile")
+    If ProfileBlock(home"/"name)~items > 0 Then profiles~append(home"/"name)
+  End
+
+  If asides~items + rest~items + profiles~items == 0, \hasUser, \hasGroup Then Do
+    Say "Nothing of MacPorts is left here: nothing to do."
+    Return 0
+  End
+
+  Say "The plan (needs sudo):"
+  Say
+  Do a Over asides
+    Say "  - delete" a "(MacPorts, set aside by this tool)"
+  End
+  Do path Over rest
+    Say "  - delete" path
+  End
+  If hasUser  Then Say "  - delete the user macports"
+  If hasGroup Then Say "  - delete the group macports"
+  Do profile Over profiles
+    Say "  - remove MacPorts' lines from" profile -
+        "(a copy is kept in" profile".before-macports-delete)"
+  End
+  Say
+  Say "This cannot be undone. What you installed with Homebrew stays."
+  Say
+  If \yes Then
+    If \AskNo("Delete it?") Then Do
+      Say "Nothing was changed."
+      Return 1
+    End
+
+  Say
+  Say "Deleting (sudo may ask for your password)..."
+  failed = 0
+  -- The user and group first: MacPorts' guide says so, for System Integrity
+  -- Protection (macOS 10.15 and later).
+  If hasUser Then
+    If SysCmd("sudo dscl . -delete /Users/macports") \== 0 Then failed = 1
+  If hasGroup Then
+    If SysCmd("sudo dscl . -delete /Groups/macports") \== 0 Then failed = 1
+  gone = .Array~new
+  Do a Over asides; gone~append(a); End
+  Do path Over rest; gone~append(path); End
+  Do path Over gone
+    If SysCmd("sudo rm -rf" '"'path'"') \== 0 Then Do
+      Say "  ERROR: could not delete" path"."
+      failed = 1
+    End
+  End
+  Do profile Over profiles
+    If \DropProfileBlock(profile) Then Do
+      Say "  ERROR: could not change" profile"."
+      failed = 1
+    End
+  End
+  -- The installer's receipt in the package database, if there is one.
+  Call SysCmd "sudo pkgutil --forget org.macports.MacPorts >/dev/null 2>&1"
+  If failed Then Do
+    Say "  Not everything could be deleted: see above."
+    Return 1
+  End
+  Say "  OK. MacPorts is gone."
+  If profiles~items > 0 Then
+    Say "  Open a new Terminal window for the change to your profile to apply."
+  Return 0
+
+/******************************************************************************/
+/* Asides: the folders this tool set MacPorts aside in, oldest first.          */
+/******************************************************************************/
+Asides: Procedure
+  asides = .Array~new
+  Call SysFileTree "/opt/local.moved-*", "found.", "DO"
+  Do i = 1 To found.0
+    asides~append(found.i)
+  End
+  Return asides~sort
+
+/******************************************************************************/
+/* ProfileBlock: the numbers of the lines that MacPorts' installer added to a */
+/* shell profile, each block from its "# MacPorts Installer addition" line to */
+/* its "# Finished adapting your ... for use with MacPorts." line. An empty   */
+/* array if there are none (or no such file).                                 */
+/******************************************************************************/
+ProfileBlock: Procedure
+  Use Strict Arg file
+  numbers = .Array~new
+  If \SysIsFile(file) Then Return numbers
+  lines = .Stream~new(file)~arrayIn
+  inBlock = 0
+  Do n = 1 To lines~items
+    line = lines[n]
+    If line~startsWith("# MacPorts Installer addition") Then inBlock = 1
+    If inBlock Then numbers~append(n)
+    If inBlock, line~startsWith("# Finished adapting your"), -
+       line~pos("MacPorts") > 0 Then inBlock = 0
+  End
+  -- A block with no end is left alone: what follows it is not known.
+  If inBlock Then Return .Array~new
+  Return numbers
+
+/******************************************************************************/
+/* DropProfileBlock: remove MacPorts' lines from a shell profile, after       */
+/* keeping a copy of it in FILE.before-macports-delete. 1 if it was done.     */
+/******************************************************************************/
+DropProfileBlock: Procedure
+  Use Strict Arg file
+  drop = ProfileBlock(file)
+  lines = .Stream~new(file)~arrayIn
+  If SysCmd("cp -p" '"'file'"' '"'file'.before-macports-delete"') \== 0 Then
+    Return 0
+  kept = .Array~new
+  Do n = 1 To lines~items
+    If \drop~hasItem(n) Then kept~append(lines[n])
+  End
+  s = .Stream~new(file)
+  If s~open("Write Replace") \== "READY:" Then Return 0
+  s~arrayOut(kept)
+  s~close
+  Return 1
 
 /******************************************************************************/
 /* FormulaFor: the Homebrew formula for a port: the same name, or a known     */

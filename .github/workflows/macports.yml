@@ -1,7 +1,8 @@
 # MacPorts next to Homebrew (Rony, 12 Dec 2026): on a Mac with MacPorts, the
 # installer runs Homebrew without /opt/local in the PATH, and
 # install/macos/macports-to-homebrew.rex moves what was installed with
-# MacPorts to Homebrew and sets MacPorts aside, and puts it back with --undo.
+# MacPorts to Homebrew and sets MacPorts aside, puts it back with --undo,
+# and deletes it for good with --delete.
 # On Apple silicon, where Homebrew pours bottles: the tool's logic is the
 # same on Intel, which the macOS installer workflow tests on Sundays.
 
@@ -127,8 +128,49 @@ jobs:
       - name: --undo puts MacPorts back
         run: |
           fail() { echo "::error title=undo::$1"; exit 1; }
-          rexx install/macos/macports-to-homebrew.rex --undo "$aside" 2>&1
+          # Without the folder: the tool finds it (there is just one).
+          rexx install/macos/macports-to-homebrew.rex --undo 2>&1
           test -x /opt/local/bin/port || fail "/opt/local/bin/port is not back"
           test ! -e "$aside" || fail "$aside is still there"
           /opt/local/bin/port -q echo requested | grep -q xz || fail "MacPorts does not know its ports"
           echo "ok    MacPorts is back, and knows its ports"
+
+      - name: --delete refuses while MacPorts is in /opt/local
+        run: |
+          fail() { echo "::error title=delete::$1"; exit 1; }
+          ! rexx install/macos/macports-to-homebrew.rex --delete --yes > "$RUNNER_TEMP/refuse.out" 2>&1 || fail "it did not refuse"
+          cat "$RUNNER_TEMP/refuse.out"
+          test -x /opt/local/bin/port || fail "it touched /opt/local"
+          echo "ok    --delete leaves a MacPorts in use alone"
+
+      # Set aside again, then deleted for good. The profile gets a block like
+      # the one MacPorts' installer writes, between two lines of one's own.
+      - name: --delete deletes MacPorts for good
+        timeout-minutes: 20
+        run: |
+          fail() { echo "::error title=delete::$1"; exit 1; }
+          rexx install/macos/macports-to-homebrew.rex --yes > /dev/null 2>&1 || fail "setting it aside again failed"
+          test ! -e /opt/local || fail "/opt/local is still there"
+          {
+            echo "export MINE_BEFORE=1"
+            echo "# MacPorts Installer addition on 2026-12-13_at_10:00:00: adding an appropriate PATH variable for use with MacPorts."
+            echo 'export PATH="/opt/local/bin:/opt/local/sbin:$PATH"'
+            echo "# Finished adapting your PATH environment variable for use with MacPorts."
+            echo "export MINE_AFTER=1"
+          } >> "$HOME/.zprofile"
+          echo n | rexx install/macos/macports-to-homebrew.rex --delete 2>&1 | tee "$RUNNER_TEMP/delete-no.out"
+          grep -q "Nothing was changed." "$RUNNER_TEMP/delete-no.out" || fail "answering no did not stop it"
+          ls -d /opt/local.moved-* >/dev/null 2>&1 || fail "answering no deleted it"
+          echo y | rexx install/macos/macports-to-homebrew.rex --delete 2>&1 | tee "$RUNNER_TEMP/delete.out"
+          ! ls -d /opt/local.moved-* >/dev/null 2>&1 || fail "the folder set aside is still there"
+          for p in /Applications/MacPorts /Library/Tcl/macports1.0 "$HOME/.macports"; do
+            test ! -e "$p" || fail "$p is still there"
+          done
+          ! dscl . -read /Users/macports >/dev/null 2>&1 || fail "the user macports is still there"
+          ! dscl . -read /Groups/macports >/dev/null 2>&1 || fail "the group macports is still there"
+          ! grep -q "MacPorts" "$HOME/.zprofile" || fail "MacPorts' lines are still in .zprofile"
+          grep -q MINE_BEFORE "$HOME/.zprofile" && grep -q MINE_AFTER "$HOME/.zprofile" || fail "lines of one's own were removed"
+          test -f "$HOME/.zprofile.before-macports-delete" || fail "no copy of .zprofile was kept"
+          brew list xz >/dev/null 2>&1 || fail "what Homebrew installed is gone"
+          rexx install/macos/macports-to-homebrew.rex --delete 2>&1 | grep -q "Nothing of MacPorts is left here" || fail "a second --delete found something"
+          echo "ok    MacPorts deleted for good, profile cleaned, Homebrew's xz still there"

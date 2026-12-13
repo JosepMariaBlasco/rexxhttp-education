@@ -103,7 +103,8 @@ What it does on each system:
 
   ```
   rexx macos/macports-to-homebrew.rex            # shows a plan, asks
-  rexx macos/macports-to-homebrew.rex --undo /opt/local.moved-...
+  rexx macos/macports-to-homebrew.rex --undo     # puts MacPorts back
+  rexx macos/macports-to-homebrew.rex --delete   # deletes it for good
   ```
 
   It finds the Homebrew formula for each port asked for (`port echo
@@ -112,7 +113,13 @@ What it does on each system:
   installs the others with `brew`, and then sets MacPorts aside rather than
   delete it: its launchd services are stopped and `/opt/local` is moved to
   `/opt/local.moved-YYYYMMDD-HHMMSS` (this needs `sudo`). `--undo` moves it
-  back; what was installed with Homebrew stays.
+  back; what was installed with Homebrew stays. `--delete` deletes it for
+  good, when it is no longer wanted back: it finds the folder by itself, and
+  deletes too what MacPorts leaves elsewhere (the list of MacPorts' guide:
+  `/Applications/MacPorts`, its Tcl files, `~/.macports`, the `macports`
+  user and group) and the lines MacPorts' installer added to your shell's
+  profile (keeping a copy of it). It shows what it will delete and asks
+  first, and refuses while MacPorts is still in `/opt/local`.
 
 When it ends, it tells you the address of the site: `http://localhost/`,
 or `http://localhost:8080/` on macOS.
