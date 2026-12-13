@@ -373,7 +373,7 @@ DropProfileBlock: Procedure
   If s~open("Write Replace") \== "READY:" Then Return 0
   s~arrayOut(kept)
   s~close
-  ok = (SysCmd("(cat" '"'tmp'"' ">" '"'file'") 2>/dev/null"') == 0)
+  ok = (SysCmd("(cat" '"'tmp'"' ">" '"'file'"' ") 2>/dev/null") == 0)
   If \ok Then
     ok = (SysCmd("sudo sh -c" "'"'cat "'tmp'" > "'file'"'"'") == 0)
   Call SysCmd "rm -f" '"'tmp'"'
