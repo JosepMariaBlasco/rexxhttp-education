@@ -104,7 +104,7 @@ request. The installers use it when asked to (see
 [`install/readme.md`](install/readme.md)). The copy is never edited here: a
 change is made in mod_orx, and the copy is replaced whole.
 
-The copy in this tree was taken from mod_orx commit `c044983`.
+The copy in this tree was taken from mod_orx commit `c0a1bcb`.
 
 Repository layout
 -----------------
