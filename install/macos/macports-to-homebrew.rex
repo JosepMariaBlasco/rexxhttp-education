@@ -352,6 +352,9 @@ ProfileBlock: Procedure
 /******************************************************************************/
 /* DropProfileBlock: remove MacPorts' lines from a shell profile, after       */
 /* keeping a copy of it in FILE.before-macports-delete. 1 if it was done.     */
+/* The new text is written over the file (cat), so that it keeps its owner    */
+/* and mode; with sudo if the user cannot, as when MacPorts' installer, which */
+/* runs as root, created the file and it belongs to root.                     */
 /******************************************************************************/
 DropProfileBlock: Procedure
   Use Strict Arg file
@@ -363,11 +366,18 @@ DropProfileBlock: Procedure
   Do n = 1 To lines~items
     If \drop~hasItem(n) Then kept~append(lines[n])
   End
-  s = .Stream~new(file)
+  out = Lines("mktemp ${TMPDIR:-/tmp}/macports-profile.XXXXXXXX")
+  If out~items == 0 Then Return 0
+  tmp = out[1]~strip
+  s = .Stream~new(tmp)
   If s~open("Write Replace") \== "READY:" Then Return 0
   s~arrayOut(kept)
   s~close
-  Return 1
+  ok = (SysCmd("(cat" '"'tmp'"' ">" '"'file'") 2>/dev/null"') == 0)
+  If \ok Then
+    ok = (SysCmd("sudo sh -c" "'"'cat "'tmp'" > "'file'"'"'") == 0)
+  Call SysCmd "rm -f" '"'tmp'"'
+  Return ok
 
 /******************************************************************************/
 /* FormulaFor: the Homebrew formula for a port: the same name, or a known     */

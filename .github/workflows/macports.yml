@@ -158,6 +158,9 @@ jobs:
             echo "# Finished adapting your PATH environment variable for use with MacPorts."
             echo "export MINE_AFTER=1"
           } >> "$HOME/.zprofile"
+          # MacPorts' installer (run as root) writes its block too: whose are
+          # the profiles?
+          ls -l "$HOME"/.zprofile "$HOME"/.bash_profile "$HOME"/.profile 2>&1 || true
           echo n | rexx install/macos/macports-to-homebrew.rex --delete 2>&1 | tee "$RUNNER_TEMP/delete-no.out"
           grep -q "Nothing was changed." "$RUNNER_TEMP/delete-no.out" || fail "answering no did not stop it"
           ls -d /opt/local.moved-* >/dev/null 2>&1 || fail "answering no deleted it"
