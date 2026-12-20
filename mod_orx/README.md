@@ -313,13 +313,20 @@ Measured on RexxHTTP for Education 2026.12.10 under Ubuntu 24.04 (Apache
 
 - Every page of the site (39 URLs: rexxlets, Markdown pages, the source
   viewers) answers with the same status, headers and body as under mod_cgid,
-  with and without `OoRexxPreload`, and an empty error.log. Two differences,
-  neither of them an error: the responses carry `Content-Length` instead of
-  being chunked, and the ids of the highlighted code blocks (`rx1`, `rx2`…)
-  keep counting from one request to the next in the same host process. The
-  Rexx Parser's highlighter keeps that counter in `.environment`, which a
-  host process keeps between phases (see the next section); the ids remain
-  unique and consistent within each page.
+  with and without `OoRexxPreload`, and an empty error.log. One difference,
+  not an error: the responses carry `Content-Length` instead of being
+  chunked. With ooRexx before r14179 there is a second one: the ids of the
+  highlighted code blocks (`rx1`, `rx2`…) keep counting from one request to
+  the next in the same host process, because the Rexx Parser's highlighter
+  keeps that counter in `.environment`, which a host process keeps between
+  phases (see the next section); the ids remain unique and consistent
+  within each page. From r14179 on, `FencedCode` starts the counter again
+  for every document (`ResetBlockIDs`), and every page's ids start at `rx1`
+  as under mod_cgid (measured on 20 December 2026 with r14181: the same
+  pages, requested in turn and 40 at a time, always from `rx1`; with r14171,
+  `rx6`, `rx33`…). A program that calls the highlighter directly, without
+  `FencedCode`, and builds several pages in one host process calls
+  `ResetBlockIDs` itself at the start of each page.
 - A minimal rexxlet (measured again on 10 December 2026, with ooRexx
   r13923 and RexxHTTP for Education 2026.12.10 installed cleanly): about
   140 requests per second under mod_cgid, and about 800 under mod_orx, with
