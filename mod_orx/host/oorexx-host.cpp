@@ -818,7 +818,9 @@ static const orx_host_api g_api = {
 /* reference): every phase of a native program registers an instance of it. */
 static RexxObjectPtr g_apache_class = NULLOBJECT;
 static const char apache_register_src[] =
-    "use strict arg class, phase\n"
+    "use arg class, phase, src\n"
+    "if arg(1, 'O') then class = .Package~new('oorexx-host: the APACHE environment',"
+    " src~makeArray('0a'x))~findClass('OoRexxApache')\n"
     ".CommandHandler~register('APACHE', class~new(phase))\n";
 
 /* A field of request q, or .nil if q is not in the snapshot.               */
@@ -1117,9 +1119,12 @@ static void serve(oorx_sock_t fd)
     if (klass == OORX_CLASS_NATIVE && out != NULLOBJECT && !tc->CheckCondition()) {
         RexxRoutineObject env = tc->NewRoutine("oorexx-host APACHE registration",
                                                apache_register_src, sizeof apache_register_src - 1);
+        /* An interpreter whose instances share no objects omits the class: */
+        /* the routine then makes it from the source.                       */
+        RexxArrayObject eargs = tc->ArrayOfTwo(g_apache_class, tc->WholeNumber(phase));
+        tc->ArrayPut(eargs, tc->NewString(apache_src, sizeof apache_src - 1), 3);
         if (env == NULLOBJECT || tc->CheckCondition() ||
-            (tc->CallRoutine(env, tc->ArrayOfTwo(g_apache_class, tc->WholeNumber(phase))),
-             tc->CheckCondition())) {
+            (tc->CallRoutine(env, eargs), tc->CheckCondition())) {
             uncaught u = uncaught_condition(tc, tc->GetConditionInfo());
             std::string m = "oorexx-host: the APACHE environment failed";
             if (u.error) {
